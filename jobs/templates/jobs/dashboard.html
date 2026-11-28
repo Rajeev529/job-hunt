@@ -1,0 +1,51 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JobHunt – fresh jobs (last 24h)</title>
+<style>
+ body{font-family:system-ui,sans-serif;max-width:1000px;margin:24px auto;padding:0 16px;color:#111}
+ h1{margin:0 0 4px} .sub{color:#666;margin-bottom:16px}
+ form.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+ input,select,textarea,button{padding:7px 9px;border:1px solid #ccc;border-radius:6px;font:inherit}
+ button{background:#4f46e5;color:#fff;border-color:#4f46e5;cursor:pointer}
+ .msg{background:#eef;padding:8px 12px;border-radius:6px;margin-bottom:12px}
+ .job{border:1px solid #e3e3e3;border-radius:10px;padding:12px 14px;margin-bottom:10px}
+ .job h3{margin:0 0 2px;font-size:1.05rem} .meta{color:#555;font-size:.9rem;margin-bottom:8px}
+ .badge{font-size:.75rem;padding:2px 8px;border-radius:99px;background:#eee}
+ .job form{display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap}
+ .job textarea{flex:1;min-width:220px;height:42px}
+</style></head><body>
+<h1>JobHunt</h1><div class="sub">Fresh LinkedIn jobs → track → interview.</div>
+{% if msg %}<div class="msg">{{ msg }}</div>{% endif %}
+
+<form class="row" method="post" action="/scrape/">{% csrf_token %}
+ <input name="keywords" placeholder="Keywords (e.g. python developer)" size="26" required>
+ <input name="location" placeholder="Location" value="India" size="12">
+ <select name="hours"><option value="24">Last 24h</option><option value="12">Last 12h</option><option value="6">Last 6h</option><option value="1">Last 1h</option></select>
+ <select name="experience"><option value="">Any level</option><option>internship</option><option>entry</option><option>associate</option><option>mid-senior</option></select>
+ <label><input type="checkbox" name="remote"> Remote</label>
+ <button>Fetch jobs</button>
+</form>
+
+{% if run %}<div class="msg">Showing results for: <b>{{ run.label }}</b> ({{ jobs|length }} shown) · <a href="/?run=all">show all saved jobs</a></div>
+{% else %}<div class="msg">Showing all saved jobs.</div>{% endif %}
+{% if recent_runs %}<div class="sub">Recent searches: {% for r in recent_runs %}<a href="/?run={{ r.id }}">{{ r.keywords }}{% if r.experience %} ({{ r.experience }}){% endif %}</a>{% if not forloop.last %} · {% endif %}{% endfor %}</div>{% endif %}
+<form class="row" method="get">
+ <input type="hidden" name="run" value="{{ run_param }}">
+ <input name="q" value="{{ q }}" placeholder="Filter title/company/location">
+ <select name="status"><option value="">All statuses</option>
+  {% for v,l in statuses %}<option value="{{ v }}" {% if v == status %}selected{% endif %}>{{ l }}</option>{% endfor %}
+ </select><button>Filter</button>
+</form>
+
+{% for j in jobs %}
+<div class="job">
+ <h3><a href="{{ j.url }}" target="_blank" rel="noopener">{{ j.title }}</a></h3>
+ <div class="meta">{{ j.company }} · {{ j.location }} · posted {{ j.posted_at|date:"d M" }} <span class="badge">{{ j.status }}</span></div>
+ <form method="post" action="/job/{{ j.job_id }}/update/">{% csrf_token %}
+  <select name="status">{% for v,l in statuses %}<option value="{{ v }}" {% if v == j.status %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  <textarea name="notes" placeholder="Notes / cover letter / follow-up">{{ j.notes }}</textarea>
+  <button>Save</button>
+ </form>
+</div>
+{% empty %}<p>No jobs here. Try different keywords or click “Fetch jobs”.</p>{% endfor %}
+</body></html>
