@@ -1,0 +1,25 @@
+{% extends "hunt/base.html" %}
+{% block body %}
+<h1>Fresh jobs</h1><div class="sub">LinkedIn jobs from the last 24h → mark what you applied to.</div>
+{% if not profile.target_keywords %}<div class="msg">Tip: set your target roles in <a href="/connect/">Connect &amp; profile</a> to fetch jobs without typing keywords.</div>{% endif %}
+<form class="row" method="post" action="/scrape/">{% csrf_token %}
+ <input name="keywords" placeholder="Keywords (empty = use my profile)" size="30">
+ <input name="location" placeholder="Location (default: {{ profile.location }})" size="18">
+ <select name="hours"><option value="24">Last 24h</option><option value="12">Last 12h</option><option value="6">Last 6h</option><option value="1">Last 1h</option></select>
+ <select name="experience"><option value="">Level: profile default</option><option>internship</option><option>entry</option><option>associate</option><option>mid-senior</option></select>
+ <label style="display:inline;margin:0"><input type="checkbox" name="remote"> Remote</label>
+ <button>Fetch jobs</button></form>
+{% if run %}<div class="msg">Showing: <b>{{ run.label }}</b> ({{ jobs|length }} shown)</div>
+{% if recent_runs %}<div class="sub">Recent searches: {% for r in recent_runs %}<a href="/?run={{ r.id }}">{{ r.keywords|truncatechars:30 }}</a>{% if not forloop.last %} · {% endif %}{% endfor %}</div>{% endif %}
+<form class="row" method="get"><input type="hidden" name="run" value="{{ run.id }}">
+ <input name="q" value="{{ q }}" placeholder="Filter title/company/location">
+ <select name="status"><option value="">All statuses</option>{% for st in job_statuses %}<option value="{{ st }}" {% if st == status %}selected{% endif %}>{{ st }}</option>{% endfor %}</select>
+ <button class="sec">Filter</button></form>{% endif %}
+{% for j in jobs %}
+<div class="card"><b><a href="{{ j.url }}" target="_blank" rel="noopener">{{ j.title }}</a></b>
+ <div class="meta">{{ j.company }} · {{ j.location }} · posted {{ j.posted_at|date:"d M" }} <span class="badge">{{ j.my_status }}</span></div>
+ <form class="row" method="post" action="/job/{{ j.job_id }}/update/" style="margin:0">{% csrf_token %}
+  <select name="status">{% for st in job_statuses %}<option value="{{ st }}" {% if st == j.my_status %}selected{% endif %}>{{ st }}</option>{% endfor %}</select>
+  <input name="notes" value="{{ j.app.notes|default:'' }}" placeholder="Notes" size="40"><button>Save</button></form></div>
+{% empty %}<p>No jobs here yet. Click “Fetch jobs”.</p>{% endfor %}
+{% endblock %}

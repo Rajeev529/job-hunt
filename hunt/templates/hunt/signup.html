@@ -1,0 +1,6 @@
+{% extends "hunt/base.html" %}{% block title %}Sign up · JobHunt{% endblock %}
+{% block body %}<div class="narrow"><h1>Create account</h1>
+<form method="post">{% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
+ {% for f in form %}<label>{{ f.label }}</label>{{ f }}{% for e in f.errors %}<div class="sub" style="color:#b00">{{ e }}</div>{% endfor %}{% endfor %}
+ <p><button>Sign up</button></p></form>
+<p>Already registered? <a href="/login/?next={{ next|urlencode }}">Log in</a></p></div>{% endblock %}

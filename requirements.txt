@@ -1,8 +1,9 @@
 django>=5.0,<6
-gunicorn
-whitenoise
+uvicorn
 dj-database-url
 psycopg2-binary
 requests
 beautifulsoup4
-mcp>=1.2,<2
+pypdf
+python-docx
+mcp==1.30.0

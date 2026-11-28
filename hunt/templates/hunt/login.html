@@ -1,0 +1,7 @@
+{% extends "hunt/base.html" %}{% block title %}Login · JobHunt{% endblock %}
+{% block body %}<div class="narrow"><h1>JobHunt</h1><div class="sub">Log in to continue.</div>
+{% if form.errors %}<div class="msg">Wrong username or password.</div>{% endif %}
+<form method="post">{% csrf_token %}
+ <label>Username</label>{{ form.username }}<label>Password</label>{{ form.password }}
+ <input type="hidden" name="next" value="{{ next }}"><p><button>Log in</button></p></form>
+<p>New here? <a href="/signup/{% if next %}?next={{ next|urlencode }}{% endif %}">Create an account</a></p></div>{% endblock %}

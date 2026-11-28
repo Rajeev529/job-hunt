@@ -1,0 +1,7 @@
+{% extends "hunt/base.html" %}{% block title %}Allow access · JobHunt{% endblock %}
+{% block body %}<div class="narrow"><h1>Allow access?</h1>
+<p><b>{{ client_name }}</b> wants to use your JobHunt account (<b>{{ user.username }}</b>) to fetch jobs, track your
+applications and read your saved resumes.</p>
+<form method="post">{% csrf_token %}<button name="decision" value="allow">Allow</button>
+<button class="sec" name="decision" value="deny">Cancel</button></form>
+<p class="sub">Not you? Log out from the dashboard and sign in with another account.</p></div>{% endblock %}

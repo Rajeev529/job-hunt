@@ -1,0 +1,15 @@
+{% extends "hunt/base.html" %}{% block title %}Resumes · JobHunt{% endblock %}
+{% block body %}
+<h1>Resumes</h1><div class="sub">Upload once. Claude reads the text to choose keywords and tailor cover notes. The <b>primary</b> resume is used by default.</div>
+<div class="card"><form method="post" action="/resumes/upload/" enctype="multipart/form-data">{% csrf_token %}
+ <div class="row form" style="display:flex;gap:8px;flex-wrap:wrap"><input name="name" placeholder="Name (e.g. Backend resume)"><input type="file" name="file" accept=".pdf,.docx,.txt,.md"></div>
+ <label>…or paste the text instead</label><textarea name="text" rows="4" style="width:100%;box-sizing:border-box"></textarea>
+ <p><button>Save resume</button></p></form></div>
+{% for r in resumes %}<div class="card"><b>{{ r.name }}</b> {% if r.is_primary %}<span class="badge">primary</span>{% endif %}
+ <div class="meta">{{ r.filename|default:"pasted text" }} · {{ r.text|length }} characters · added {{ r.created_at|date:"d M Y" }}</div>
+ <a class="btn" href="/resumes/{{ r.id }}/view/">View text</a>
+ {% if r.file_data %}<a class="btn" href="/resumes/{{ r.id }}/download/">Download</a>{% endif %}
+ <form method="post" action="/resumes/{{ r.id }}/primary/" style="display:inline">{% csrf_token %}<button class="sec">Make primary</button></form>
+ <form method="post" action="/resumes/{{ r.id }}/delete/" style="display:inline" onsubmit="return confirm('Delete?')">{% csrf_token %}<button class="del">Delete</button></form></div>
+{% empty %}<p>No resumes yet.</p>{% endfor %}
+{% endblock %}

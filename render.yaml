@@ -1,3 +1,4 @@
+# One web service = dashboard + login + OAuth + MCP (/mcp). One Postgres DB.
 databases:
   - name: jobhunt-db
     plan: free
@@ -5,13 +6,12 @@ databases:
     user: jobhunt
 
 services:
-  # 1) Django backend + dashboard
   - type: web
-    name: jobhunt-api
+    name: jobhunt
     runtime: python
     plan: free
     buildCommand: ./build.sh
-    startCommand: gunicorn config.wsgi:application --timeout 120
+    startCommand: uvicorn config.asgi:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips="*"
     healthCheckPath: /healthz
     envVars:
       - key: PYTHON_VERSION
@@ -20,26 +20,7 @@ services:
         value: "false"
       - key: SECRET_KEY
         generateValue: true
-      - key: API_KEY
-        generateValue: true
-      - key: APP_PASSWORD
-        sync: false   # set a dashboard password in Render UI
       - key: DATABASE_URL
         fromDatabase:
           name: jobhunt-db
           property: connectionString
-
-  # 2) MCP server (this URL + /mcp is what you add in Claude)
-  - type: web
-    name: jobhunt-mcp
-    runtime: python
-    plan: free
-    buildCommand: pip install -r requirements.txt
-    startCommand: python mcp_server.py
-    envVars:
-      - key: PYTHON_VERSION
-        value: 3.12.3
-      - key: BACKEND_URL
-        sync: false   # e.g. https://jobhunt-api.onrender.com
-      - key: API_KEY
-        sync: false   # copy the same API_KEY from jobhunt-api

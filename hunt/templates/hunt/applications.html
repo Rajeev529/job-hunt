@@ -1,0 +1,23 @@
+{% extends "hunt/base.html" %}{% block title %}Applications · JobHunt{% endblock %}
+{% block body %}
+<h1>My applications</h1><div class="sub">Everything you applied to — LinkedIn, company career sites, referrals. Claude can answer “what did I apply to yesterday?” from this list.</div>
+<div class="grid">{% for st, n in counts.items %}<div class="stat">{{ st }}: <b>{{ n }}</b></div>{% endfor %}</div>
+<div class="card"><b>Add an application</b>
+<form class="row" method="post" action="/applications/add/" style="margin-top:8px">{% csrf_token %}
+ <input name="company" placeholder="Company *" required><input name="role" placeholder="Role">
+ <input type="date" name="applied_on" value="{{ today }}">
+ <select name="source">{% for v,l in sources %}<option value="{{ v }}" {% if v == 'career_site' %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+ <select name="status">{% for st in statuses %}<option {% if st == 'applied' %}selected{% endif %}>{{ st }}</option>{% endfor %}</select>
+ <input name="url" placeholder="Job link (optional)"><input name="notes" placeholder="Notes"><button>Add</button></form></div>
+<form class="row" method="get"><input name="q" value="{{ f.q }}" placeholder="Search company / role / notes">
+ <select name="status"><option value="">All statuses</option>{% for st in statuses %}<option value="{{ st }}" {% if st == f.status %}selected{% endif %}>{{ st }}</option>{% endfor %}</select>
+ From <input type="date" name="from" value="{{ f.from }}"> To <input type="date" name="to" value="{{ f.to }}"><button class="sec">Filter</button></form>
+<table><tr><th>Date</th><th>Company</th><th>Role</th><th>Source</th><th>Status / notes</th><th></th></tr>
+{% for a in apps %}<tr><td>{{ a.applied_on|date:"d M Y"|default:"—" }}</td><td><b>{{ a.company }}</b></td>
+ <td>{% if a.url %}<a href="{{ a.url }}" target="_blank" rel="noopener">{{ a.role|default:"link" }}</a>{% else %}{{ a.role }}{% endif %}</td><td>{{ a.get_source_display }}</td>
+ <td><form class="row" method="post" action="/applications/{{ a.id }}/update/" style="margin:0">{% csrf_token %}
+  <select name="status">{% for st in statuses %}<option {% if st == a.status %}selected{% endif %}>{{ st }}</option>{% endfor %}</select>
+  <input name="notes" value="{{ a.notes }}" placeholder="Notes" size="26"><button class="sec">Save</button></form></td>
+ <td><form method="post" action="/applications/{{ a.id }}/delete/" onsubmit="return confirm('Delete?')">{% csrf_token %}<button class="del">✕</button></form></td></tr>
+{% empty %}<tr><td colspan="6">Nothing tracked yet.</td></tr>{% endfor %}</table>
+{% endblock %}
