@@ -1,7 +1,9 @@
-{% extends "hunt/base.html" %}{% block title %}Login · JobHunt{% endblock %}
-{% block body %}<div class="narrow"><h1>JobHunt</h1><div class="sub">Log in to continue.</div>
-{% if form.errors %}<div class="msg">Wrong username or password.</div>{% endif %}
-<form method="post">{% csrf_token %}
- <label>Username</label>{{ form.username }}<label>Password</label>{{ form.password }}
- <input type="hidden" name="next" value="{{ next }}"><p><button>Log in</button></p></form>
-<p>New here? <a href="/signup/{% if next %}?next={{ next|urlencode }}{% endif %}">Create an account</a></p></div>{% endblock %}
+{% extends "hunt/base.html" %}{% block title %}Log in · JobHunt{% endblock %}{% block nav %}{% endblock %}
+{% block body %}<div class="auth"><div class="l"><form method="post">{% csrf_token %}
+ <a class="brand" href="/"><span class="logo">J</span>JobHunt</a><h1 style="margin-top:24px">Welcome back</h1><p class="mut">Log in to continue.</p>
+ {% if form.errors %}<div class="card flat" style="border-color:var(--bad);color:var(--bad)">Wrong username or password.</div>{% endif %}
+ <label class="f">Username</label><input class="full" name="username" autocomplete="username" required autofocus>
+ <label class="f">Password</label><input class="full" type="password" name="password" autocomplete="current-password" required>
+ <input type="hidden" name="next" value="{{ next }}"><p><button class="btn p full" style="justify-content:center">Log in</button></p>
+ <p class="mut sm">New here? <a href="/signup/{% if next %}?next={{ next|urlencode }}{% endif %}">Create an account</a></p></form></div>
+ <div class="r"><h2 style="font-size:1.8rem;color:#fff">Let Claude run your job search</h2><ul><li>Fresh jobs and hiring posts from the last 24 hours</li><li>Every application in one tracker</li><li>Your resume, always at hand</li></ul></div></div>{% endblock %}

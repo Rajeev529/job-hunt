@@ -9,6 +9,7 @@ DEBUG = os.environ.get("DEBUG", "true").lower() == "true"
 # Public base URL (Render sets RENDER_EXTERNAL_URL automatically)
 BASE_URL = (os.environ.get("BASE_URL") or os.environ.get("RENDER_EXTERNAL_URL")
             or "http://localhost:8000").rstrip("/")
+BRAVE_API_KEY = os.environ.get("BRAVE_API_KEY", "")   # search API (not AI) used to discover LinkedIn posts
 ALLOWED_HOSTS = ["localhost", "127.0.0.1"]
 CSRF_TRUSTED_ORIGINS = []
 if BASE_URL.startswith("https://"):

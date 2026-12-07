@@ -1,6 +1,8 @@
-{% extends "hunt/base.html" %}{% block title %}Sign up · JobHunt{% endblock %}
-{% block body %}<div class="narrow"><h1>Create account</h1>
-<form method="post">{% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
- {% for f in form %}<label>{{ f.label }}</label>{{ f }}{% for e in f.errors %}<div class="sub" style="color:#b00">{{ e }}</div>{% endfor %}{% endfor %}
- <p><button>Sign up</button></p></form>
-<p>Already registered? <a href="/login/?next={{ next|urlencode }}">Log in</a></p></div>{% endblock %}
+{% extends "hunt/base.html" %}{% block title %}Sign up · JobHunt{% endblock %}{% block nav %}{% endblock %}
+{% block body %}<div class="auth"><div class="l"><form method="post">{% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
+ <a class="brand" href="/"><span class="logo">J</span>JobHunt</a><h1 style="margin-top:24px">Create your account</h1><p class="mut">Free during the beta.</p>
+ {% for f in form %}<label class="f">{{ f.label }}</label>{{ f }}{% for e in f.errors %}<div class="sm" style="color:var(--bad)">{{ e }}</div>{% endfor %}{% endfor %}
+ <p><button class="btn p full" style="justify-content:center">Sign up</button></p>
+ <p class="mut sm">Already registered? <a href="/login/?next={{ next|urlencode }}">Log in</a></p></form></div>
+ <div class="r"><h2 style="font-size:1.8rem;color:#fff">Your search, organised</h2><ul><li>Private account, private data</li><li>Connect your own Claude in a minute</li><li>No AI fees, ever</li></ul></div></div>
+<style>.l form input:not([type=hidden]){width:100%}.l form ul{padding-left:18px;font-size:.82rem;color:var(--mut)}.l form .helptext{font-size:.8rem;color:var(--mut)}</style>{% endblock %}

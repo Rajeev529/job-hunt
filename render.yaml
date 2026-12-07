@@ -18,6 +18,7 @@ services:
         value: 3.12.3
       - key: DEBUG
         value: "false"
+      # Optional: add BRAVE_API_KEY later in the Render dashboard for more reliable post search.
       - key: SECRET_KEY
         generateValue: true
       - key: DATABASE_URL

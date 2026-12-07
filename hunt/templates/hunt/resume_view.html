@@ -1,1 +1,2 @@
-{% extends "hunt/base.html" %}{% block body %}<h1>{{ r.name }}</h1><p><a href="/resumes/">← back</a></p><pre>{{ r.text }}</pre>{% endblock %}
+{% extends "hunt/base.html" %}{% block title %}{{ r.name }} · JobHunt{% endblock %}
+{% block body %}<main class="wrap main" style="max-width:820px"><p><a href="/resumes/">← Resumes</a></p><h1>{{ r.name }}</h1><div class="card"><div style="white-space:pre-wrap">{{ r.text }}</div></div></main>{% endblock %}

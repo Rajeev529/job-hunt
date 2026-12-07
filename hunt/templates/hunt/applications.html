@@ -1,23 +1,28 @@
 {% extends "hunt/base.html" %}{% block title %}Applications · JobHunt{% endblock %}
-{% block body %}
-<h1>My applications</h1><div class="sub">Everything you applied to — LinkedIn, company career sites, referrals. Claude can answer “what did I apply to yesterday?” from this list.</div>
-<div class="grid">{% for st, n in counts.items %}<div class="stat">{{ st }}: <b>{{ n }}</b></div>{% endfor %}</div>
-<div class="card"><b>Add an application</b>
-<form class="row" method="post" action="/applications/add/" style="margin-top:8px">{% csrf_token %}
- <input name="company" placeholder="Company *" required><input name="role" placeholder="Role">
- <input type="date" name="applied_on" value="{{ today }}">
+{% block body %}<main class="wrap main">
+<div class="page-h"><div><h1>Applications</h1><p>Everything you applied to: LinkedIn, career sites and referrals.</p></div><span class="sp"></span>
+ <div class="seg" id="seg"><button class="on" data-v="board">Board</button><button data-v="table">Table</button></div>
+ <button class="btn p" onclick="document.getElementById('add').toggleAttribute('hidden')">+ Add</button></div>
+<div class="card" id="add" hidden><form class="row" method="post" action="/applications/add/">{% csrf_token %}
+ <input name="company" placeholder="Company *" required><input name="role" placeholder="Role"><input type="date" name="applied_on" value="{{ today }}">
  <select name="source">{% for v,l in sources %}<option value="{{ v }}" {% if v == 'career_site' %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
  <select name="status">{% for st in statuses %}<option {% if st == 'applied' %}selected{% endif %}>{{ st }}</option>{% endfor %}</select>
- <input name="url" placeholder="Job link (optional)"><input name="notes" placeholder="Notes"><button>Add</button></form></div>
-<form class="row" method="get"><input name="q" value="{{ f.q }}" placeholder="Search company / role / notes">
- <select name="status"><option value="">All statuses</option>{% for st in statuses %}<option value="{{ st }}" {% if st == f.status %}selected{% endif %}>{{ st }}</option>{% endfor %}</select>
- From <input type="date" name="from" value="{{ f.from }}"> To <input type="date" name="to" value="{{ f.to }}"><button class="sec">Filter</button></form>
-<table><tr><th>Date</th><th>Company</th><th>Role</th><th>Source</th><th>Status / notes</th><th></th></tr>
+ <input name="url" placeholder="Job link"><input name="notes" placeholder="Notes" style="flex:1;min-width:140px"><button class="btn p">Save</button></form></div>
+<form class="row" method="get" style="margin-bottom:14px"><input name="q" value="{{ f.q }}" placeholder="Search company, role, notes">
+ <select name="status" onchange="this.form.submit()"><option value="">All statuses</option>{% for st in statuses %}<option value="{{ st }}" {% if st == f.status %}selected{% endif %}>{{ st }}</option>{% endfor %}</select>
+ <input type="date" name="from" value="{{ f.from }}"><input type="date" name="to" value="{{ f.to }}"><button class="btn">Filter</button><span class="sp"></span><span class="mut sm">{{ total }} total</span></form>
+{% if not apps %}<div class="card empty"><b>Nothing here yet</b>Add one, or tell Claude “I applied to Zoho yesterday”.</div>{% else %}
+<div id="board" class="board">{% for st, items in board %}<div class="col"><h3>{{ st }} <span class="mut">{{ items|length }}</span></h3>
+ {% for a in items %}<div class="kc"><b>{{ a.company }}</b><div class="sm mut">{{ a.role|default:"—" }}</div><div class="sm mut">{{ a.applied_on|date:"d M"|default:"" }} · {{ a.get_source_display }}</div>
+  <form method="post" action="/applications/{{ a.id }}/update/">{% csrf_token %}<select name="status" onchange="this.form.submit()">{% for s2 in statuses %}<option {% if s2 == a.status %}selected{% endif %}>{{ s2 }}</option>{% endfor %}</select></form></div>{% endfor %}</div>{% endfor %}</div>
+<div id="table" class="card tbl" hidden><table><tr><th>Date</th><th>Company</th><th>Role</th><th>Source</th><th>Status</th><th>Notes</th><th></th></tr>
 {% for a in apps %}<tr><td>{{ a.applied_on|date:"d M Y"|default:"—" }}</td><td><b>{{ a.company }}</b></td>
  <td>{% if a.url %}<a href="{{ a.url }}" target="_blank" rel="noopener">{{ a.role|default:"link" }}</a>{% else %}{{ a.role }}{% endif %}</td><td>{{ a.get_source_display }}</td>
- <td><form class="row" method="post" action="/applications/{{ a.id }}/update/" style="margin:0">{% csrf_token %}
+ <td colspan="2"><form class="row" method="post" action="/applications/{{ a.id }}/update/" style="flex-wrap:nowrap">{% csrf_token %}
   <select name="status">{% for st in statuses %}<option {% if st == a.status %}selected{% endif %}>{{ st }}</option>{% endfor %}</select>
-  <input name="notes" value="{{ a.notes }}" placeholder="Notes" size="26"><button class="sec">Save</button></form></td>
- <td><form method="post" action="/applications/{{ a.id }}/delete/" onsubmit="return confirm('Delete?')">{% csrf_token %}<button class="del">✕</button></form></td></tr>
-{% empty %}<tr><td colspan="6">Nothing tracked yet.</td></tr>{% endfor %}</table>
-{% endblock %}
+  <input name="notes" value="{{ a.notes }}" placeholder="Notes" style="min-width:140px"><button class="btn s">Save</button></form></td>
+ <td><form method="post" action="/applications/{{ a.id }}/delete/" onsubmit="return confirm('Delete this application?')">{% csrf_token %}<button class="btn s d" aria-label="Delete">✕</button></form></td></tr>{% endfor %}</table></div>{% endif %}
+<script>document.querySelectorAll('#seg button').forEach(function(b){b.onclick=function(){document.querySelectorAll('#seg button').forEach(function(x){x.classList.toggle('on',x===b)});
+ var v=b.dataset.v;var bo=document.getElementById('board'),ta=document.getElementById('table');if(bo)bo.hidden=v!=='board';if(ta)ta.hidden=v!=='table';localStorage.setItem('jh-view',v)}});
+var sv=localStorage.getItem('jh-view');if(sv==='table'){var tb=document.querySelector('#seg [data-v=table]');if(tb)tb.click()}</script>
+</main>{% endblock %}

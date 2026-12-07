@@ -1,0 +1,41 @@
+{% extends "hunt/base.html" %}{% block title %}Overview · JobHunt{% endblock %}
+{% block body %}<main class="wrap main">
+<div class="page-h"><div><h1>Hi {{ first_name }} 👋</h1><p>Here's your job search at a glance.</p></div><span class="sp"></span>
+ <a class="btn p" href="/jobs/">Fetch fresh jobs</a><a class="btn" href="/posts/">Find hiring posts</a></div>
+
+{% if not onboarding_done %}<div class="card"><div class="hd"><h2>Get set up</h2><span class="pill pill-new">{{ steps|length }} steps</span></div>
+ {% for st in steps %}<div class="check"><span class="dot {% if st.done %}ok{% endif %}">{% if st.done %}✓{% endif %}</span>
+  <div><b>{{ st.title }}</b><div class="mut sm">{{ st.text }}</div></div><span class="sp"></span>{% if not st.done %}<a class="btn s" href="{{ st.href }}">Do it</a>{% endif %}</div>{% endfor %}</div>{% endif %}
+
+<div class="grid g4" style="margin-bottom:14px">
+ <div class="card stat"><b>{{ stats.applied_total }}</b><span>Total applied (all time)</span></div>
+ <div class="card stat"><b>{{ stats.applied_week }}</b><span>Applied this week</span></div>
+ <div class="card stat"><b>{{ stats.interviews }}</b><span>Interviews</span></div>
+ <div class="card stat"><b>{{ stats.offers }}</b><span>Offers</span></div></div>
+<div class="grid g4" style="margin-bottom:14px">
+ <div class="card stat"><b>{{ stats.jobs_seen }}</b><span>Jobs seen (all time)</span></div>
+ <div class="card stat"><b>{{ stats.posts_seen }}</b><span>Hiring posts seen</span></div>
+ <div class="card stat"><b>{{ stats.ignored }}</b><span>Ignored</span></div>
+ <div class="card stat"><b>{{ stats.spam }}</b><span><a href="/spam/">Spam companies blocked</a></span></div></div>
+
+<div class="grid g2">
+ <div class="card"><div class="hd"><h2>Latest jobs</h2><span class="sp"></span><a class="sm" href="/jobs/">View all</a></div>
+ {% for j in jobs %}<div class="item"><span class="avatar">{{ j.company|slice:":1"|upper }}</span><div style="flex:1;min-width:0">
+  <a class="t" href="{{ j.url }}" target="_blank" rel="noopener">{{ j.title }}</a><div class="m">{{ j.company }} · {{ j.location }}</div></div>
+  <span class="pill pill-{{ j.my_status }}">{{ j.my_status }}</span></div>
+ {% empty %}<div class="empty"><b>No jobs yet</b>Fetch your first batch from the Jobs page, or ask Claude.</div>{% endfor %}</div>
+ <div class="card"><div class="hd"><h2>Recent applications</h2><span class="sp"></span><a class="sm" href="/applications/">View all</a></div>
+ {% for a in recent %}<div class="item"><span class="avatar">{{ a.company|slice:":1"|upper }}</span><div style="flex:1;min-width:0">
+  <div class="t">{{ a.company }}</div><div class="m">{{ a.role|default:"—" }} · {{ a.applied_on|date:"d M"|default:"not applied" }}</div></div>
+  <span class="pill pill-{{ a.status }}">{{ a.status }}</span></div>
+ {% empty %}<div class="empty"><b>Nothing tracked yet</b>Tell Claude "I applied to Zoho yesterday" or add one manually.</div>{% endfor %}</div>
+</div>
+<div class="card flat" style="background:var(--accsoft)"><b>Try asking Claude</b>
+ <div class="mut sm">"Find hiring posts from the last 24 hours with the fewest reactions" · "Where did I apply yesterday?" · "Did I already apply to Razorpay?"</div></div>
+<details class="card"><summary><b>Clean up</b> <span class="mut sm">· clear old data, keep your totals</span></summary>
+ <p class="sm mut">Removes all fetched jobs, saved posts and applications older than 2 days. Your all-time numbers above, resumes, prompts and the spam list are never touched.{% if stats.last_cleared %} Last cleaned: {{ stats.last_cleared|slice:":10" }}.{% endif %}</p>
+ <p class="sm">Right now this would remove <b>{{ cleanup.applications_removed }}</b> applications, <b>{{ cleanup.fetched_jobs_removed }}</b> fetched jobs and <b>{{ cleanup.posts_removed }}</b> posts, and keep <b>{{ cleanup.applications_kept }}</b> applications.</p>
+ <form method="post" action="/cleanup/" onsubmit="return confirm('Delete these items? Totals stay. This cannot be undone.')">{% csrf_token %}
+ <label class="row sm" style="gap:6px"><input type="checkbox" name="keep_interviews" checked> Also keep every interview and offer</label>
+ <p><button class="btn d">Clear all (keep last 2 days)</button> <span class="sm mut">or tell Claude: “clear all”.</span></p></form></details>
+</main>{% endblock %}

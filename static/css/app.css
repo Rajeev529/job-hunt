@@ -1,0 +1,225 @@
+:root {
+  --c: #4f46e5;          /* indigo accent */
+  --c-foreground: #111; /* foreground on accent */
+  --c-muted: #6b7280;    /* muted text */
+  --b: #e5e7eb;          /* border gray */
+  --m: #9ca3af;          /* medium text */
+  --bg: #f9fafb;         /* light background */
+  --card: #ffffff;       /* card background */
+  --shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --radius: 12px;        /* card radius */
+}
+
+@font-face {
+  font-family: 'Inter';
+  src: local('Inter'), url('https://fonts.cdnfonts.com/s/Inter-Regular.woff2') format('woff2'),
+       url('https://fonts.cdnfonts.com/s/Inter-Regular.woff') format('woff');
+  font-weight: 400;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: 'Inter';
+  src: local('Inter Medium'), url('https://fonts.cdnfonts.com/s/Inter-Medium.woff2') format('woff2'),
+       url('https://fonts.cdnfonts.com/s/Inter-Medium.woff') format('woff');
+  font-weight: 500;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: 'Inter';
+  src: local('Inter Semibold'), url('https://fonts.cdnfonts.com/s/Inter-SemiBold.woff2') format('woff2'),
+       url('https://fonts.cdnfonts.com/s/Inter-SemiBold.woff') format('woff');
+  font-weight: 600;
+  font-style: normal;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111827;
+    --card: #1f2937;
+    --b: #374151;
+    --m: #d1d5db;
+    --c-foreground: #f9fafb;
+  }
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-family: 'Inter', system-ui, sans-serif; background: var(--bg); color: #111; }
+body { max-width: 1040px; margin: 0 auto; padding: 24px; line-height: 1.5; }
+
+a { color: var(--c); text-decoration: none; }
+a:hover { color: #4338ca; }
+
+/* --- Reusable components --- */
+
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--b);
+}
+
+.page-header h1 { font-size: 1.75rem; margin: 0; }
+
+.btn {
+  display: inline-block;
+  padding: 8px 14px;
+  border-radius: var(--radius);
+  font: inherit;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: background 0.2s, border-color 0.2s;
+}
+.btn-primary { background: var(--c); color: #fff; border-color: var(--c); }
+.btn-primary:hover { background: #4338ca; border-color: #3f33ad; }
+.btn-secondary { background: #fff; color: var(--c); border-color: var(--c); }
+.btn-secondary:hover { background: #e5e7eb; }
+.btn-tertiary { background: transparent; color: var(--c); padding: 0; }
+.btn-danger { background: #fee2e2; color: #b91c1c; border-color: #fca5a5; }
+.btn-danger:hover { background: #fca5a5; }
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 8px;
+  border-radius: 9999px;
+  font-size: 0.7rem;
+  font-weight: 500;
+  text-transform: uppercase;
+}
+.pill-saved { background: #e5e7eb; color: #374151; }
+.pill-applied { background: #bfdbfe; color: #1e40af; }
+.pill-interview { background: #fef3c7; color: #92400e; }
+.pill-offer { background: #d1fae5; color: #052e16; }
+.pill-rejected { background: #fecaca; color: #b91c1c; }
+.pill-ignored { background: #e5e7eb; color: #374151; }
+
+.empty-state { text-align: center; padding: 60px 20px; color: var(--m); }
+.empty-state svg { width: 48px; height: 48px; margin: 0 auto 12px; opacity: 0.5; }
+
+.toast {
+  position: fixed; bottom: 24px; right: 24px; left: 24px;
+  background: var(--card); border: 1px solid var(--b);
+  border-radius: var(--radius); padding: 12px 16px;
+  display: flex; align-items: center; gap: 8px; z-index: 1000;
+  opacity: 0; transform: translateY(10px); transition: opacity 0.3s, transform 0.3s;
+}
+.toast.show { opacity: 1; transform: translateY(0); }
+
+.company-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px; height: 24px;
+  background: var(--c);
+  color: #fff;
+  font-weight: 600;
+  font-size: 0.7rem;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* --- Landing / auth pages --- */
+
+.hero { text-align: center; padding: 80px 20px; max-width: 720px; margin: 0 auto; }
+.hero h1 { font-size: 2.25rem; margin-bottom: 8px; line-height: 1.2; }
+.hero p { color: var(--m); margin-bottom: 24px; font-size: 1.1rem; }
+.cta-group { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.feature-card { background: var(--card); border: 1px solid var(--b); border-radius: var(--radius);
+              padding: 20px; margin: 12px; max-width: 260px; text-align: left; }
+.feature-card h3 { font-size: 1.1rem; margin-bottom: 8px; }
+.feature-card p { color: var(--m); font-size: 0.875rem; }
+
+.split-auth {
+  display: flex; gap: 40px; align-items: center; min-height: 480px;
+}
+.split-auth .left { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+.split-auth .right { flex: 1; display: flex; flex-direction: column; justify-content: center; padding-left: 40px; border-left: 1px solid var(--b); }
+.split-auth h1 { font-size: 1.75rem; margin-bottom: 8px; }
+.split-auth .sub { color: var(--m); margin-bottom: 24px; }
+
+.form-narrow { max-width: 420px; margin: 0 auto; }
+.form-narrow h1 { text-align: center; margin-bottom: 24px; }
+
+/* --- Onboarding checklist --- */
+
+.onboarding-card { background: var(--card); border: 1px solid var(--b); border-radius: var(--radius);
+                  padding: 20px; margin-bottom: 24px; }
+.onboarding-step { display: flex; align-items: center; gap: 12px; margin: 12px 0; }
+.onboarding-step .step-num { width: 28px; height: 28px; border: 1px solid var(--b);
+                            border-radius: 50%; display: flex; align-items: center; justify-content: center;
+                            font-weight: 600; flex-shrink: 0; }
+.onboarding-step .step-num.done { background: var(--c); color: #fff; }
+.onboarding-step .step-desc { flex: 1; }
+.onboarding-step .step-tick { color: var(--c); font-size: 1.2rem; opacity: 0; }
+.onboarding-step.done .step-tick { opacity: 1; }
+
+/* --- Dashboard --- */
+
+.dashboard { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; margin-bottom: 24px; }
+.stat-card { background: var(--card); border: 1px solid var(--b); border-radius: var(--radius);
+             padding: 20px; position: relative; }
+.stat-card .number { font-size: 1.75rem; font-weight: 600; color: var(--c); margin-bottom: 4px; }
+.stat-card .label { color: var(--m); font-size: 0.875rem; }
+
+.job-list { display: grid; gap: 12px; }
+.job-card { background: var(--card); border: 1px solid var(--b); border-radius: var(--radius);
+            padding: 16px; transition: box-shadow 0.2s; }
+.job-card:hover { box-shadow: var(--shadow); }
+.job-card h3 { font-size: 1rem; margin-bottom: 4px; }
+.job-card .meta { color: var(--m); font-size: 0.875rem; margin-bottom: 8px; }
+.job-card .status-pill { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 0.7rem; margin-left: 4px; }
+.job-card .status-pill.saved { background: #e5e7eb; color: #374151; }
+.job-card .status-pill.applied { background: #bfdbfe; color: #1e40af; }
+.job-card .status-pill.interview { background: #fef3c7; color: #92400e; }
+.job-card .status-pill.offer { background: #d1fae5; color: #052e16; }
+.job-card .status-pill.rejected { background: #fecaca; color: #b91c1c; }
+.job-card .status-pill.ignored { background: #e5e7eb; color: #374151; }
+
+/* --- Applications --- */
+
+.app-table th, .app-table td { padding: 8px 4px; vertical-align: top; }
+.app-table .status-pill { font-size: 0.7rem; padding: 2px 6px; border-radius: 4px; }
+.app-kanban { display: grid; gap: 8px; }
+.app-kanban-col { background: var(--card); border: 1px solid var(--b); border-radius: var(--radius);
+                  padding: 12px; min-height: 200px; }
+.app-kanban-col .col-header { font-weight: 600; font-size: 0.875rem; margin-bottom: 8px; color: var(--m); }
+.app-kanban-card { background: #f3f4f6; border-radius: 6px; padding: 8px; margin-bottom: 6px; cursor: pointer;
+                  transition: background 0.2s; }
+.app-kanban-card:hover { background: #e5e7eb; }
+
+/* --- Resumes --- */
+
+.resume-card { background: var(--card); border: 1px solid var(--b); border-radius: var(--radius);
+               padding: 12px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+.resume-card.primary { border: 2px solid var(--c); }
+.resume-card .primary-badge { background: var(--c); color: #fff; border-radius: 9999px; padding: 2px 6px;
+                              font-size: 0.65rem; font-weight: 600; }
+.resume-card .meta { color: var(--m); font-size: 0.75rem; }
+.resume-card .actions { display: flex; gap: 4px; }
+
+/* --- Connect page --- */
+
+.stepper { display: flex; gap: 8px; margin-bottom: 24px; }
+.stepper-step { flex: 1; position: relative; padding: 8px 0; }
+.stepper-step::before {
+  content: ''; position: absolute; top: 20px; left: 0; right: 0; height: 2px; background: var(--b);
+  transform: scaleX(0); transform-origin: left; transition: transform 0.3s;
+}
+.stepper-step.done::before { transform: scaleX(1); }
+.stepper-step .step-circle { width: 28px; height: 28px; border: 2px solid var(--b); border-radius: 50%;
+                            display: flex; align-items: center; justify-content: center; font-weight: 600;
+                            margin: 0 auto; font-size: 0.8rem; }
+.stepper-step.done .step-circle { border-color: var(--c); background: var(--c); color: #fff; }
+.stepper-step .step-label { text-align: center; font-size: 0.8rem; margin-top: 8px; }
+
+/* --- 404/500 --- */
+
+.error-page { text-align: center; padding: 80px 20px; max-width: 500px; margin: 0 auto; }
+.error-page h1 { font-size: 6rem; line-height: 1; color: var(--m); margin-bottom: 16px; }
+.error-page p { color: var(--m); margin-bottom: 24px; }
+
+/* --- Toast JS helper --- */

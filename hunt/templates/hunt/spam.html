@@ -1,0 +1,12 @@
+{% extends "hunt/base.html" %}{% block title %}Spam list · JobHunt{% endblock %}
+{% block body %}<main class="wrap main">
+<div class="page-h"><div><h1>Spam list</h1><p>Companies you never want to waste time on. They are skipped in job searches, hidden from hiring posts, and never cleared by “Clear all”.</p></div></div>
+<div class="card"><form class="row" method="post" action="/spam/add/">{% csrf_token %}
+ <input name="names" placeholder="Company names, comma separated" style="flex:2;min-width:240px" required>
+ <input name="reason" placeholder="Reason (optional), e.g. asks for money" style="flex:2;min-width:200px"><button class="btn p">Add to spam list</button></form>
+ <div class="sm mut" style="margin-top:8px">Claude can add companies too. Just say: “mark Acme Corp as spam, they mass-post fake openings”.</div></div>
+<div class="card">{% for r in items %}<div class="item"><span class="avatar" style="background:#fee2e2;color:#b91c1c">⚑</span><div style="flex:1;min-width:0">
+ <div class="t">{{ r.name }}</div><div class="m">{{ r.reason|default:"No reason noted" }} · added {{ r.created_at|date:"d M Y" }}{% if r.added_by == "claude" %} · by Claude{% endif %}</div></div>
+ <form method="post" action="/spam/{{ r.id }}/remove/" style="margin:0">{% csrf_token %}<button class="btn s">Remove</button></form></div>
+{% empty %}<div class="empty"><b>No spam companies yet</b>Add one above, or tell Claude when you spot a bad employer.</div>{% endfor %}</div>
+</main>{% endblock %}

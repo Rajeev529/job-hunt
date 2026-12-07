@@ -7,3 +7,4 @@ beautifulsoup4
 pypdf
 python-docx
 mcp==1.30.0
+ddgs>=9.0

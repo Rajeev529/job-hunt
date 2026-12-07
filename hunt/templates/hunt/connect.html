@@ -1,21 +1,21 @@
 {% extends "hunt/base.html" %}{% block title %}Connect Claude · JobHunt{% endblock %}
-{% block body %}
-<h1>Connect Claude</h1>
-<div class="card"><b>1. Add the connector in Claude</b>
-<ol><li>Claude → Settings → Connectors → <b>Add custom connector</b></li>
-<li>URL: <code>{{ mcp_url }}</code> (leave OAuth fields empty)</li>
-<li>Claude opens a login page: sign in (or sign up) with <b>your own</b> JobHunt account and press Allow.</li></ol>
-<div class="sub">Every person who adds the connector logs in with their own account and only sees their own jobs, applications and resumes.</div></div>
-<div class="card"><b>2. Your job profile</b> <span class="sub">— used when you fetch jobs without keywords</span>
-<form method="post" action="/connect/profile/">{% csrf_token %}
- <label>Target keywords (LinkedIn boolean, e.g. "python developer" OR "backend engineer")</label>
- <textarea name="target_keywords" rows="2" style="width:100%;box-sizing:border-box">{{ profile.target_keywords }}</textarea>
- <div class="row" style="margin-top:8px"><input name="location" value="{{ profile.location }}" placeholder="Location">
+{% block body %}<main class="wrap main" style="max-width:860px">
+<div class="page-h"><div><h1>Connect Claude</h1><p>Add JobHunt once, then run your whole job search from a chat.</p></div><span class="sp"></span>
+ <span class="pill {% if connected %}pill-offer{% else %}pill-saved{% endif %}">{% if connected %}Connected{% else %}Not connected yet{% endif %}</span></div>
+<div class="card"><h2>1. Add the connector</h2><ol class="stepper">
+ <li>In Claude open <b>Settings → Connectors → Add custom connector</b>.</li>
+ <li>Name it <b>JobHunt</b> and paste this URL (leave the OAuth fields empty):<div class="copy" style="margin-top:8px"><code>{{ mcp_url }}</code><button class="btn s" data-copy="{{ mcp_url }}">Copy</button></div></li>
+ <li>Claude opens a login page. Sign in with <b>this</b> account and press <b>Allow</b>.</li>
+ <li>Start a new chat, switch JobHunt on under <b>+</b>, and ask: <i>“Read my resume and find hiring posts from the last 24 hours.”</i></li></ol></div>
+<div class="card"><h2>2. Your job profile</h2><p class="mut sm" style="margin-top:0">Used when you fetch jobs or posts without typing keywords. Or ask Claude: “read my resume and set my profile”.</p>
+ <form method="post" action="/connect/profile/">{% csrf_token %}
+ <label class="f">Target keywords (LinkedIn style, e.g. "python developer" OR "backend engineer")</label><textarea class="full" name="target_keywords" rows="2">{{ profile.target_keywords }}</textarea>
+ <div class="row" style="margin-top:10px"><input name="location" value="{{ profile.location }}" placeholder="Location">
  <select name="experience">{% for e in experiences %}<option value="{{ e }}" {% if e == profile.experience %}selected{% endif %}>{{ e|default:"any level" }}</option>{% endfor %}</select>
- <label style="display:inline;margin:0"><input type="checkbox" name="remote_only" {% if profile.remote_only %}checked{% endif %}> Remote only</label></div>
- <label>About / goals (optional)</label><textarea name="about" rows="2" style="width:100%;box-sizing:border-box">{{ profile.about }}</textarea>
- <p><button>Save profile</button> <span class="sub">Tip: just ask Claude “read my resume and set my profile”.</span></p></form></div>
-<div class="card"><b>3. Personal access token</b> <span class="sub">(optional — for testing in MCP Inspector, send header <code>Authorization: Bearer …</code>)</span>
-{% if pat %}<pre>{{ pat }}</pre>{% endif %}
-<form method="post" action="/connect/token/">{% csrf_token %}<button class="sec">{% if pat %}Regenerate{% else %}Generate{% endif %} token</button></form></div>
-{% endblock %}
+ <label class="row sm" style="gap:6px"><input type="checkbox" name="remote_only" {% if profile.remote_only %}checked{% endif %}> Remote only</label></div>
+ <label class="f">About / goals (optional)</label><textarea class="full" name="about" rows="2">{{ profile.about }}</textarea>
+ <p><button class="btn p">Save profile</button></p></form></div>
+<details class="card"><summary>Advanced: personal access token (for testing in MCP Inspector)</summary>
+ <p class="mut sm">Send as header <code>Authorization: Bearer …</code></p>{% if pat %}<div class="copy"><code>{{ pat }}</code><button class="btn s" data-copy="{{ pat }}">Copy</button></div>{% endif %}
+ <form method="post" action="/connect/token/" style="margin-top:10px">{% csrf_token %}<button class="btn s">{% if pat %}Regenerate{% else %}Generate{% endif %} token</button></form></details>
+</main>{% endblock %}

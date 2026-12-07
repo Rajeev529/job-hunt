@@ -1,0 +1,43 @@
+{% extends "hunt/base.html" %}
+{% block nav %}<header class="nav"><div class="wrap"><a class="brand" href="/"><span class="logo">J</span>JobHunt</a>
+<a class="l" href="#how">How it works</a><a class="l" href="#features">Features</a><a class="l" href="#faq">FAQ</a><span class="sp"></span>
+<a class="btn s" href="/login/">Log in</a><a class="btn s p" href="/signup/">Get started</a></div></header>{% endblock %}
+{% block body %}
+<section class="hero"><div class="wrap">
+ <span class="pill pill-new" style="text-transform:none">Works with your own Claude plan</span>
+ <h1 style="margin-top:14px">Let Claude run your <em>job search</em></h1>
+ <p>Fresh jobs and hiring posts from the last 24 hours, every application in one place, and your resume always at hand. Just ask Claude.</p>
+ <div class="row" style="justify-content:center"><a class="btn g l" href="/signup/">Start free</a><a class="btn l" href="#how">See how it works</a></div>
+ <div class="mock"><div class="bar"><i></i><i></i><i></i></div>
+  <div class="chat"><b>You:</b> Find hiring posts from the last 24 hours and tell me which ones have the least competition.</div>
+  <div class="chat" style="background:var(--card);border:1px solid var(--line)"><b>Claude:</b> Found 12 posts. Top picks: <b>Vikram Shah</b> (CTO, Finly) with 4 reactions, and <b>Arsh Singh</b> (Temple) with 13. Both list an email to apply. Want me to draft the mails from your resume?</div>
+  <div class="grid g3"><div class="card flat stat"><b>12</b><span>Hiring posts today</span></div><div class="card flat stat"><b>7</b><span>Applied this week</span></div><div class="card flat stat"><b>2</b><span>Interviews</span></div></div></div>
+</div></section>
+
+<section class="sec" id="how"><div class="wrap"><h2>How it works</h2><p class="sub">Claude does the thinking. JobHunt remembers everything.</p>
+ <div class="grid g3">
+  <div class="step"><div class="num">1</div><h3>Connect Claude</h3><p class="mut">Add JobHunt as a connector and sign in. It takes a minute.</p></div>
+  <div class="step"><div class="num">2</div><h3>Ask in plain words</h3><p class="mut">"Read my resume and find fresh backend jobs." Claude picks keywords for you.</p></div>
+  <div class="step"><div class="num">3</div><h3>Track and apply</h3><p class="mut">Every job, post and application is saved. Ask "where did I apply yesterday?" anytime.</p></div>
+ </div></div></section>
+
+<section class="sec" id="features" style="padding-top:20px"><div class="wrap"><h2>Everything a job hunt needs</h2><p class="sub">Built for people who apply to many places and lose track.</p>
+ <div class="grid g3">
+  <div class="card feat"><div class="ic">⚡</div><h3>Fresh jobs, last 24 hours</h3><p class="mut">Apply while recruiters are still reading applications.</p></div>
+  <div class="card feat"><div class="ic">📣</div><h3>Hiring posts, least crowded first</h3><p class="mut">Founders and recruiters post openings. We rank them by fewest reactions so your chance is higher.</p></div>
+  <div class="card feat"><div class="ic">🗂️</div><h3>One tracker for every application</h3><p class="mut">LinkedIn, career sites and referrals. Board view and table view.</p></div>
+  <div class="card feat"><div class="ic">📄</div><h3>Resume-aware</h3><p class="mut">Upload once. Claude reads it to choose roles and tailor your notes.</p></div>
+  <div class="card feat"><div class="ic">🔒</div><h3>Private by design</h3><p class="mut">Your own login. Your data is only yours.</p></div>
+  <div class="card feat"><div class="ic">🧠</div><h3>No AI fees</h3><p class="mut">Claude runs on your own plan. JobHunt just keeps things live and organised.</p></div>
+ </div></div></section>
+
+<section class="sec" id="faq" style="padding-top:20px"><div class="wrap" style="max-width:760px"><h2>Questions</h2><div style="height:18px"></div>
+ <details><summary>Do I need a paid Claude plan?</summary><p>You need a Claude account that can add a custom connector. Claude does all the reading and writing, so JobHunt itself charges nothing for AI.</p></details>
+ <details><summary>How do hiring posts work?</summary><p>JobHunt finds public LinkedIn posts from the last day, reads reactions and comments from the public page and ranks the least crowded first. Counts can be missing when LinkedIn hides them.</p></details>
+ <details><summary>Is my data private?</summary><p>Yes. Each person signs in with their own account and only sees their own jobs, applications and resumes.</p></details>
+ <details><summary>What does it cost?</summary><p>Free during the beta.</p></details>
+</div></section>
+
+<section class="sec" style="padding-top:20px"><div class="wrap"><div class="cta"><h2 style="color:#fff">Stop losing track of where you applied</h2><p>Create your account and connect Claude in under two minutes.</p><a class="btn l" style="color:#312e81" href="/signup/">Get started free</a></div></div></section>
+<footer class="foot"><div class="wrap row"><span>© JobHunt</span><span class="sp"></span><a href="/login/">Log in</a><a href="/signup/">Sign up</a></div></footer>
+{% endblock %}

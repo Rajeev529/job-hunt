@@ -13,6 +13,7 @@ class Profile(models.Model):
     experience = models.CharField(max_length=20, blank=True)  # internship/entry/associate/mid-senior/director
     remote_only = models.BooleanField(default=False)
     about = models.TextField(blank=True)             # free text goals / constraints
+    archive = models.JSONField(default=dict, blank=True)  # lifetime counters kept after 'clear all' + flags
 
 
 class Job(models.Model):
@@ -120,3 +121,56 @@ class AuthToken(models.Model):
     client_id = models.CharField(max_length=100)
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     expires_at = models.FloatField(null=True, blank=True)
+
+
+class Post(models.Model):
+    """A LinkedIn *post* (recruiter / founder hiring post) captured by the user's browser
+    bookmarklet or added by Claude from a screenshot. Per user."""
+    STATUS = [("new", "New"), ("saved", "Saved"), ("applied", "Applied"), ("ignored", "Ignored")]
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="posts")
+    post_key = models.CharField(max_length=64)          # LinkedIn activity id, or hash
+    url = models.URLField(max_length=700, blank=True)
+    author = models.CharField(max_length=200, blank=True)
+    headline = models.CharField(max_length=300, blank=True)
+    text = models.TextField(blank=True)
+    reactions = models.IntegerField(null=True, blank=True)   # None = unknown
+    comments = models.IntegerField(default=0)
+    posted_at = models.DateTimeField(null=True, blank=True)
+    emails = models.JSONField(default=list, blank=True)
+    links = models.JSONField(default=list, blank=True)
+    is_hiring = models.BooleanField(default=False)
+    status = models.CharField(max_length=10, choices=STATUS, default="new")
+    notes = models.TextField(blank=True)
+    search_keywords = models.CharField(max_length=300, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["reactions", "-posted_at"]
+        constraints = [models.UniqueConstraint(fields=["user", "post_key"], name="uniq_user_post")]
+
+
+class Prompt(models.Model):
+    """User-editable playbooks. The user tells Claude 'follow prompt 1, 2' and Claude runs them."""
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="prompts")
+    number = models.PositiveIntegerField()
+    title = models.CharField(max_length=120)
+    body = models.TextField()
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["number"]
+        constraints = [models.UniqueConstraint(fields=["user", "number"], name="uniq_user_prompt_no")]
+
+
+class SpamCompany(models.Model):
+    """Red-flag companies: never fetched, never shown, never worth time. Survives 'clear all'."""
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="spam_companies")
+    name = models.CharField(max_length=200)
+    name_key = models.CharField(max_length=200)      # normalised for matching
+    reason = models.CharField(max_length=300, blank=True)
+    added_by = models.CharField(max_length=10, default="user")   # user | claude
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["name"]
+        constraints = [models.UniqueConstraint(fields=["user", "name_key"], name="uniq_user_spam")]

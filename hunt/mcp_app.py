@@ -15,7 +15,20 @@ Typical flow:
    target roles and call update_profile so future searches work without typing keywords.
 2. fetch_new_jobs (empty keywords = use profile). Only jobs from the last 24h by default. Skip jobs whose
    my_status is not 'new'.
-3. When the user says they applied somewhere (LinkedIn OR a company career site) call log_application, or
+3. Hiring POSTS from recruiters/founders: call find_hiring_posts (last 24h, least reactions first = least
+   competition). Always show each post's url as a link, reactions, and any email/apply link. list_posts shows saved
+   ones. update_post(status='applied') also logs the application. If find_hiring_posts finds nothing or is
+   rate limited, search the web yourself for: site:linkedin.com/posts hiring <roles> (past day), then call
+   save_post_links with the post URLs; the server reads reactions and ranks them. Also share
+   linkedin_post_search_link.
+4. PROMPTS: the user keeps numbered playbooks. If they say "follow prompt 1", "run prompts 1 and 3" or name one,
+   call get_prompt (e.g. '1,3') and carry them out in order with the tools below. save_prompt / list_prompts manage them.
+5. SPAM LIST: companies the user does not want. fetch_new_jobs/list_jobs/posts already skip them. If the user (or you,
+   after seeing an obvious scam/mass-spam employer) flags a company, call add_spam_company with a short reason.
+6. CLEAR ALL: clear_all wipes fetched jobs, posts and applications older than 2 days but keeps all-time totals, resumes,
+   prompts and the spam list. ALWAYS call it first without confirm, show the preview, and only call with confirm=true
+   after the user explicitly agrees.
+7. When the user says they applied somewhere (LinkedIn OR a company career site) call log_application, or
    update_job for a LinkedIn job_id. Use list_applications / check_company to answer 'what did I apply to
    yesterday?' and 'did I already apply to X?'. Convert relative dates using the 'today' value returned.
 """
@@ -151,3 +164,117 @@ async def update_application(application_id: int, status: str = None, notes: str
     """Change status/notes/role/date of a tracked application (e.g. status='interview')."""
     return await _run(s.update_application, application_id, status=status, notes=notes,
                       role=role, applied_on=applied_on)
+
+
+# ---- LinkedIn hiring posts ----
+@mcp.tool()
+async def linkedin_post_search_link(keywords: str = "") -> dict:
+    """A LinkedIn link that opens Posts -> Latest -> Past 24 hours for the keywords (default: from profile).
+    The user opens it, then captures posts with the JobHunt bookmarklet (dashboard > Posts) or shares a screenshot."""
+    return await _run(lambda user: {"url": s.post_search_url(user, keywords)})
+
+
+@mcp.tool()
+async def find_hiring_posts(keywords: str = "", hours: int = 24, max_reactions: int = None,
+                            limit: int = 15) -> dict:
+    """Automatically find public LinkedIn hiring posts from the last `hours` (default 24) and save them.
+    Leave keywords empty to use the profile. Results are sorted by FEWEST reactions first (least competition)
+    and include the post link, author, text snippet, reactions, comments, emails and apply links.
+    Takes 15-40 seconds."""
+    return await _run(s.find_hiring_posts, keywords, hours, max_reactions, limit)
+
+
+@mcp.tool()
+async def save_post_links(urls: list[str], hours: int = 24, max_reactions: int = None) -> dict:
+    """Use after searching the web yourself. Pass linkedin.com/posts/... URLs; the server opens each public
+    page, reads author/text/reactions/comments, saves them and returns them FEWEST reactions first."""
+    return await _run(s.save_post_links, urls, hours, max_reactions)
+
+
+@mcp.tool()
+async def add_posts(posts: list[dict], keywords: str = "") -> dict:
+    """Fallback: save hiring posts the user pasted as text or screenshot (normally use find_hiring_posts). Each post: author, headline, text (full post
+    text incl. emails/links), reactions (int), comments (int), age ('4h','1d'), url (optional)."""
+    return await _run(s.ingest_posts, posts, keywords)
+
+
+@mcp.tool()
+async def list_posts(status: str = "", hiring_only: bool = False, max_reactions: int = None,
+                     hours: int = 24, query: str = "", limit: int = 20) -> dict:
+    """Saved LinkedIn posts, FEWEST reactions first (least competition). Filter by status
+    (new/saved/applied/ignored), hiring_only, max_reactions, posted within `hours`, text query."""
+    return await _run(s.list_posts, status, hiring_only, max_reactions, hours, query, limit)
+
+
+@mcp.tool()
+async def get_post(post_id: int) -> dict:
+    """Full text of a saved post (to write a tailored DM / email using the user's resume)."""
+    return await _run(s.get_post, post_id)
+
+
+@mcp.tool()
+async def update_post(post_id: int, status: str = None, notes: str = None) -> dict:
+    """Set post status (new/saved/applied/ignored) and notes. 'applied' also adds it to the applications list."""
+    return await _run(s.set_post_status, post_id, status, notes)
+
+
+# ---- prompts ----
+@mcp.tool()
+async def list_prompts() -> dict:
+    """The user's saved prompts (numbered playbooks). Use when they ask what prompts they have."""
+    return await _run(s.list_prompts)
+
+
+@mcp.tool()
+async def get_prompt(ref: str) -> dict:
+    """Load saved prompt(s) by number or title, e.g. '1', '1,3', 'prompt 2 and 3', 'morning'. Then follow their
+    instructions in order using the other JobHunt tools."""
+    return await _run(s.get_prompts, ref)
+
+
+@mcp.tool()
+async def save_prompt(title: str, body: str, number: int = 0) -> dict:
+    """Create or overwrite a prompt. number=0 adds it as the next number."""
+    return await _run(s.save_prompt, title, body, number)
+
+
+@mcp.tool()
+async def delete_prompt(number: int) -> dict:
+    """Delete a saved prompt by number."""
+    return await _run(s.delete_prompt, number)
+
+
+# ---- spam / red-flag companies ----
+@mcp.tool()
+async def list_spam_companies() -> dict:
+    """Companies the user marked as spam/red flag. Never spend time on these."""
+    return await _run(s.list_spam)
+
+
+@mcp.tool()
+async def add_spam_company(name: str, reason: str = "") -> dict:
+    """Add a company to the spam list (mass-hiring spam, fake offers, asks for money, ghosts candidates...).
+    Future job and post searches skip it automatically."""
+    return await _run(s.add_spam_company, name, reason, "claude")
+
+
+@mcp.tool()
+async def remove_spam_company(name: str) -> dict:
+    """Remove a company from the spam list."""
+    return await _run(s.remove_spam_company, name)
+
+
+# ---- stats + cleanup ----
+@mcp.tool()
+async def get_stats() -> dict:
+    """All-time numbers: applied total, interviews, offers, ignored, jobs/posts seen, applied this week,
+    spam companies. These survive clear_all."""
+    return await _run(s.lifetime)
+
+
+@mcp.tool()
+async def clear_all(confirm: bool = False, keep_days: int = 2, keep_interviews: bool = True) -> dict:
+    """Clean up: delete all fetched jobs, saved posts and applications older than keep_days (default 2).
+    Keeps all-time totals, resumes, prompts, profile and the spam list. Without confirm=true it only returns a
+    preview. Never pass confirm=true unless the user has seen the preview and agreed."""
+    return await _run(s.clear_all, keep_days, keep_interviews, confirm)

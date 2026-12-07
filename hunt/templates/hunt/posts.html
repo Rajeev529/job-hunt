@@ -1,0 +1,26 @@
+{% extends "hunt/base.html" %}{% block title %}Hiring posts · JobHunt{% endblock %}
+{% block body %}<main class="wrap main">
+<div class="page-h"><div><h1>Hiring posts</h1><p>Recruiter and founder posts from the last 24 hours, ranked by <b>fewest reactions</b> so you face less competition.</p></div></div>
+<div class="card"><form class="row" method="post" action="/posts/find/">{% csrf_token %}
+ <input name="keywords" placeholder='Tags e.g. "sde" OR "intern" (empty = my profile)' style="flex:2;min-width:240px">
+ <select name="hours"><option value="24">Last 24h</option><option value="12">Last 12h</option><option value="72">Last 3 days</option></select>
+ <input name="max_reactions" placeholder="Max reactions" size="12"><button class="btn p">Find hiring posts</button></form>
+ <div class="sm mut" style="margin-top:8px">Takes about 20 to 40 seconds. For the best results just ask Claude: “find hiring posts from the last 24 hours”. Claude can also search the web itself and send the links here.</div>
+ <div style="margin-top:10px"><a class="btn" href="{{ search_url }}" target="_blank" rel="noopener">Open the same search on LinkedIn ↗</a></div></div>
+<form class="row" method="get" style="margin-bottom:12px"><input name="q" value="{{ f.q }}" placeholder="Search text or author">
+ <input name="max" value="{{ f.max }}" placeholder="Max reactions" size="12"><input type="hidden" name="hours" value="{{ f.hours }}">
+ <select name="status" onchange="this.form.submit()"><option value="">All statuses</option>{% for st in statuses %}<option value="{{ st }}" {% if st == f.status %}selected{% endif %}>{{ st }}</option>{% endfor %}</select>
+ <label class="row sm" style="gap:6px"><input type="checkbox" name="hiring" value="1" {% if f.hiring %}checked{% endif %} onchange="this.form.submit()"> Hiring only</label><button class="btn">Filter</button></form>
+{% for p, d in items %}<div class="card"><div class="row"><span class="avatar">{{ p.author|default:"?"|slice:":1"|upper }}</span>
+ <div><b>{{ p.author|default:"Unknown author" }}</b><div class="sm mut">{{ p.headline|truncatechars:80 }}{% if d.age %} · {{ d.age }}{% endif %}</div></div><span class="sp"></span>
+ <span class="pill pill-{{ d.competition }}">{{ d.competition }} competition</span><span class="pill pill-{{ p.status }}">{{ p.status }}</span></div>
+ <p style="white-space:pre-wrap;margin:12px 0 8px">{{ p.text|truncatechars:420 }}</p>
+ <div class="row sm mut"><span>👍 {% if p.reactions is None %}n/a{% else %}<b>{{ p.reactions }}</b>{% endif %}</span><span>💬 {{ p.comments }}</span>
+  {% for e in p.emails %}<a href="mailto:{{ e }}">✉ {{ e }}</a>{% endfor %}{% for l in p.links %}<a href="{{ l }}" target="_blank" rel="noopener">🔗 {{ l|truncatechars:40 }}</a>{% endfor %}
+  {% if p.url %}<a class="btn s p" href="{{ p.url }}" target="_blank" rel="noopener">Open post ↗</a>{% endif %}</div>
+ <form class="row" method="post" action="/posts/{{ p.id }}/update/" style="margin-top:10px">{% csrf_token %}
+  <select name="status">{% for st in statuses %}<option {% if st == p.status %}selected{% endif %}>{{ st }}</option>{% endfor %}</select>
+  <input name="notes" value="{{ p.notes }}" placeholder="Notes (e.g. emailed on 2 Dec)" style="flex:1;min-width:160px"><button class="btn s">Save</button>
+  <button class="btn s d" formaction="/posts/{{ p.id }}/delete/" formnovalidate aria-label="Delete">✕</button></form></div>
+{% empty %}<div class="card empty"><b>No posts yet</b>Press “Find hiring posts”, or ask Claude to do it.</div>{% endfor %}
+</main>{% endblock %}

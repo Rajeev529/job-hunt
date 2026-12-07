@@ -1,0 +1,14 @@
+{% extends "hunt/base.html" %}{% block title %}Prompts · JobHunt{% endblock %}
+{% block body %}<main class="wrap main">
+<div class="page-h"><div><h1>Your prompts</h1><p>Write your own playbooks. Then tell Claude: <b>“follow prompt 1”</b> or <b>“run prompts 1 and 3”</b> and it will do exactly that with your jobs, posts and resume.</p></div></div>
+{% for p in prompts %}<div class="card"><form method="post" action="/prompts/save/">{% csrf_token %}<input type="hidden" name="number" value="{{ p.number }}">
+ <div class="row"><span class="pill pill-new">Prompt {{ p.number }}</span><input name="title" value="{{ p.title }}" style="flex:1;min-width:200px" aria-label="Title"></div>
+ <textarea class="full" name="body" rows="5" style="margin-top:10px" aria-label="Instructions">{{ p.body }}</textarea>
+ <div class="row" style="margin-top:10px"><button class="btn p s">Save</button><button class="btn s d" formaction="/prompts/{{ p.number }}/delete/" formnovalidate onclick="return confirm('Delete this prompt?')">Delete</button></div></form></div>
+{% endfor %}
+<div class="card" style="border-style:dashed"><h2>Add a prompt</h2><form method="post" action="/prompts/save/">{% csrf_token %}<input type="hidden" name="number" value="{{ next_no }}">
+ <input class="full" name="title" placeholder="Title, e.g. Weekend deep search" required>
+ <textarea class="full" name="body" rows="4" style="margin-top:10px" placeholder="Step by step instructions for Claude. e.g. 1) Fetch jobs for the last 24h with only remote roles. 2) Skip anything already tracked. 3) Show the top 5 with links." required></textarea>
+ <p><button class="btn p">Add as prompt {{ next_no }}</button></p></form></div>
+<div class="card flat" style="background:var(--accsoft)"><b>Tip</b><div class="sm mut">Prompts can use everything JobHunt can do: fetch jobs, find hiring posts, read your resume, log applications, check the spam list. Claude asks you before it marks anything as applied.</div></div>
+</main>{% endblock %}

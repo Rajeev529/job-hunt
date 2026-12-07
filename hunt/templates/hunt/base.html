@@ -1,33 +1,34 @@
 <!doctype html>
-<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{% block title %}JobHunt{% endblock %}</title>
-<style>
- :root{--c:#4f46e5;--b:#e3e3e3;--m:#666}
- body{font-family:system-ui,sans-serif;max-width:1040px;margin:0 auto;padding:0 16px 40px;color:#111}
- nav{display:flex;gap:16px;align-items:center;padding:14px 0;border-bottom:1px solid var(--b);margin-bottom:18px;flex-wrap:wrap}
- nav b{font-size:1.2rem;margin-right:8px} nav a{color:#111;text-decoration:none} nav a:hover{color:var(--c)}
- nav .sp{flex:1} nav form{display:inline;margin:0}
- h1,h2{margin:.2em 0 .4em} .sub{color:var(--m);margin-bottom:14px}
- input,select,textarea,button{padding:7px 9px;border:1px solid #ccc;border-radius:6px;font:inherit}
- button,.btn{background:var(--c);color:#fff;border-color:var(--c);cursor:pointer;text-decoration:none;display:inline-block}
- button.sec{background:#fff;color:#111;border-color:#ccc} button.del{background:#fff;color:#b00;border-color:#e0b0b0}
- .msg{background:#eef;padding:8px 12px;border-radius:6px;margin-bottom:12px}
- form.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
- .card{border:1px solid var(--b);border-radius:10px;padding:12px 14px;margin-bottom:10px}
- .meta{color:#555;font-size:.9rem;margin-bottom:8px}
- .badge{font-size:.75rem;padding:2px 8px;border-radius:99px;background:#eee}
- .grid{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
- .stat{border:1px solid var(--b);border-radius:8px;padding:6px 12px;font-size:.9rem}
- table{border-collapse:collapse;width:100%;font-size:.92rem} td,th{border-bottom:1px solid var(--b);padding:6px;text-align:left;vertical-align:top}
- code,pre{background:#f4f4f6;border-radius:6px;padding:2px 6px;word-break:break-all} pre{padding:10px;white-space:pre-wrap}
- label{display:block;font-size:.85rem;color:var(--m);margin:6px 0 2px} .narrow{max-width:420px;margin:40px auto}
- .narrow input{width:100%;box-sizing:border-box}
-</style></head><body>
-{% if user.is_authenticated %}
-<nav><b>JobHunt</b><a href="/">Jobs</a><a href="/applications/">Applications</a><a href="/resumes/">Resumes</a><a href="/connect/">Connect Claude</a>
-<span class="sp"></span><span class="sub" style="margin:0">{{ user.username }}</span>
-<form method="post" action="/logout/">{% csrf_token %}<button class="sec">Logout</button></form></nav>
-{% endif %}
-{% if msg %}<div class="msg">{{ msg }}</div>{% endif %}
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}JobHunt · Let Claude run your job search{% endblock %}</title>
+<meta name="description" content="JobHunt connects to your own Claude. Fetch fresh jobs and hiring posts, track every application and keep your resume in one place.">
+<meta property="og:title" content="JobHunt · Let Claude run your job search"><meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%234f46e5'/%3E%3Ctext x='16' y='23' font-size='20' text-anchor='middle' fill='white' font-family='Arial' font-weight='700'%3EJ%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="/assets/app.css?v=6">
+{% block head %}{% endblock %}</head>
+<body>
+{% block nav %}{% if user.is_authenticated %}
+<header class="nav"><div class="wrap">
+ <a class="brand" href="/"><span class="logo">J</span>JobHunt</a>
+ {% with n=request.resolver_match.url_name %}
+ <a class="l {% if n == 'dashboard' %}on{% endif %}" href="/">Overview</a>
+ <a class="l {% if n == 'jobs' %}on{% endif %}" href="/jobs/">Jobs</a>
+ <a class="l {% if n == 'posts' %}on{% endif %}" href="/posts/">Hiring posts</a>
+ <a class="l {% if n == 'applications' %}on{% endif %}" href="/applications/">Applications</a>
+ <a class="l {% if n == 'resumes' %}on{% endif %}" href="/resumes/">Resumes</a>
+ <a class="l {% if n == 'prompts' %}on{% endif %}" href="/prompts/">Prompts</a>
+ <a class="l {% if n == 'spam' %}on{% endif %}" href="/spam/">Spam</a>
+ <a class="l {% if n == 'connect' %}on{% endif %}" href="/connect/">Connect</a>
+ {% endwith %}
+ <span class="sp"></span><span class="avatar" title="{{ user.username }}">{{ user.username|slice:":1"|upper }}</span>
+ <form method="post" action="/logout/" style="margin:0">{% csrf_token %}<button class="btn s">Log out</button></form>
+</div></header>{% endif %}{% endblock %}
 {% block body %}{% endblock %}
+{% if msg %}<div class="toast" id="toast" role="status">{{ msg }}</div>
+<script>setTimeout(function(){var t=document.getElementById('toast');if(t)t.style.display='none'},5000)</script>{% endif %}
+<script>
+document.addEventListener('click',function(e){var b=e.target.closest('[data-copy]');if(!b)return;
+ navigator.clipboard.writeText(b.getAttribute('data-copy')).then(function(){var o=b.textContent;b.textContent='Copied ✓';setTimeout(function(){b.textContent=o},1500)})});
+</script>
 </body></html>
