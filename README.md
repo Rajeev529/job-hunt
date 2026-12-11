@@ -25,3 +25,10 @@ author, text, date, reactions and comments (schema.org JSON-LD). Sorted by fewes
 - **Spam list**: red-flag companies, skipped in job searches and hidden from posts. Claude can add to it.
 - **Clear all**: removes fetched jobs, posts and applications older than 2 days (keeps interviews/offers by default).
   All-time totals, resumes, prompts and the spam list are kept. Claude previews first and asks before deleting.
+
+## Job sources (no API keys)
+LinkedIn (public guest listings), Internshala (public listing pages), Unstop (public JSON API under /api/public/),
+Naukri (public search JSON; falls back to a site-restricted web search when blocked). `sources=all` adds Foundit, Indeed,
+Hirist, Cutshort, Wellfound and Shine through site-restricted web search. Each search reports per-source status, and
+`add_job` lets Claude add a job from any page the user pastes. Sites change and block cloud IPs: expect some sources
+to return nothing on some days.

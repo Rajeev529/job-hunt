@@ -25,6 +25,8 @@ class Job(models.Model):
     url = models.URLField(max_length=700)
     posted_at = models.DateTimeField(null=True, blank=True)
     description = models.TextField(blank=True)
+    source = models.CharField(max_length=20, default="linkedin")
+    criteria = models.JSONField(default=dict, blank=True)   # seniority, employment type, function, industries
     created_at = models.DateTimeField(auto_now_add=True)
 
 
@@ -35,6 +37,7 @@ class SearchRun(models.Model):
     hours = models.IntegerField(default=24)
     experience = models.CharField(max_length=20, blank=True)
     remote_only = models.BooleanField(default=False)
+    sources = models.CharField(max_length=200, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     jobs = models.ManyToManyField(Job, related_name="runs", blank=True)
 
@@ -44,6 +47,8 @@ class SearchRun(models.Model):
             bits.append(self.experience)
         if self.remote_only:
             bits.append("remote")
+        if self.sources:
+            bits.append(self.sources.replace(",", "+"))
         return " · ".join(bits)
 
 

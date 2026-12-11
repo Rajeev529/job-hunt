@@ -115,12 +115,14 @@ def dashboard(request):
 @login_required
 def jobs_page(request):
     run, jobs = s.jobs_for_user(request.user, request.GET.get("status", ""), request.GET.get("q", ""),
-                                200, request.GET.get("run") or None)
+                                200, request.GET.get("run") or None, request.GET.get("src", ""))
     return render(request, "hunt/jobs.html", {
         "run": run, "jobs": jobs, "job_statuses": JOB_STATUSES,
         "recent_runs": SearchRun.objects.filter(user=request.user).order_by("-id")[:6],
         "profile": s.profile_dict(request.user), "msg": request.GET.get("msg", ""),
-        "q": request.GET.get("q", ""), "status": request.GET.get("status", "")})
+        "q": request.GET.get("q", ""), "status": request.GET.get("status", ""),
+        "src": request.GET.get("src", ""), "core": s.srcmod.CORE, "extra": s.srcmod.EXTRA,
+        "labels": s.srcmod.LABELS})
 
 
 @login_required
@@ -130,9 +132,11 @@ def scrape_form(request):
     try:
         r = s.run_search(request.user, p.get("keywords", ""), p.get("location", ""),
                          int(p.get("hours") or 24), True if p.get("remote") else None,
-                         p.get("experience", ""), int(p.get("max_results") or 50))
-        return _flash("/jobs/", f"Found {r['found']} jobs ({r['already_tracked']} already tracked by you).",
-                      run=r["run_id"])
+                         p.get("experience", ""), int(p.get("max_results") or 30),
+                         ",".join(request.POST.getlist("sources")), bool(request.POST.get("confirmed")))
+        bad = [f"{k}" for k, v in r["sources"].items() if not v.get("ok")]
+        return _flash("/jobs/", f"Found {r['found']} jobs ({r['already_tracked']} already tracked)."
+                      + (f" Not available right now: {', '.join(bad)}." if bad else ""), run=r["run_id"])
     except s.UserError as e:
         return _flash("/jobs/", str(e))
 

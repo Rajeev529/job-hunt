@@ -1,21 +1,27 @@
-{% extends "hunt/base.html" %}{% block title %}Jobs · JobHunt{% endblock %}
+{% extends "hunt/base.html" %}{% load jh %}{% block title %}Jobs · JobHunt{% endblock %}
 {% block body %}<main class="wrap main">
-<div class="page-h"><div><h1>Fresh jobs</h1><p>LinkedIn jobs from the last 24 hours. Mark what you applied to.</p></div></div>
+<div class="page-h"><div><h1>Fresh jobs</h1><p>Fresh jobs from LinkedIn, Internshala, Unstop, Naukri and more. Mark what you applied to.</p></div></div>
 <div class="card"><form class="row" method="post" action="/scrape/">{% csrf_token %}
  <input name="keywords" placeholder="Keywords (empty = use my profile)" style="flex:2;min-width:220px">
  <input name="location" placeholder="Location ({{ profile.location }})" style="flex:1;min-width:140px">
  <select name="hours"><option value="24">Last 24h</option><option value="12">Last 12h</option><option value="6">Last 6h</option><option value="1">Last 1h</option></select>
  <select name="experience"><option value="">Profile level</option><option>internship</option><option>entry</option><option>associate</option><option>mid-senior</option></select>
- <label class="row sm" style="gap:6px"><input type="checkbox" name="remote"> Remote</label><button class="btn p">Fetch jobs</button></form>
+ <label class="row sm" style="gap:6px"><input type="checkbox" name="remote"> Remote</label><button class="btn p">Fetch jobs</button>
+ <div class="row sm" style="flex-basis:100%;gap:14px"><label class="row" style="gap:5px"><input type="checkbox" name="confirmed" checked> <b>Only confirmed recent</b> <span class="mut">(hide jobs with unknown date)</span></label></div>
+ <div class="row sm" style="flex-basis:100%;gap:14px"><span class="mut">Sources:</span>
+  {% for k in core %}<label class="row" style="gap:5px"><input type="checkbox" name="sources" value="{{ k }}" checked> {{ labels|get:k }}</label>{% endfor %}
+  <details style="border:0;padding:0"><summary class="mut" style="font-weight:500">more sites</summary><div class="row" style="gap:14px;margin-top:6px">
+  {% for k in extra %}<label class="row" style="gap:5px"><input type="checkbox" name="sources" value="{{ k }}"> {{ labels|get:k }}</label>{% endfor %}</div></details></div></form>
  {% if not profile.target_keywords %}<div class="sm mut" style="margin-top:8px">Tip: set target roles in <a href="/connect/">Connect Claude</a> to fetch with no keywords.</div>{% endif %}</div>
 {% if run %}<div class="row" style="margin-bottom:12px"><span class="sm mut">Showing <b>{{ run.label }}</b> · {{ jobs|length }} jobs</span><span class="sp"></span>
  <form class="row" method="get"><input type="hidden" name="run" value="{{ run.id }}"><input name="q" value="{{ q }}" placeholder="Filter">
+ <select name="src" onchange="this.form.submit()"><option value="">All sources</option>{% for k in core %}<option value="{{ k }}" {% if k == src %}selected{% endif %}>{{ labels|get:k }}</option>{% endfor %}{% for k in extra %}<option value="{{ k }}" {% if k == src %}selected{% endif %}>{{ labels|get:k }}</option>{% endfor %}</select>
  <select name="status" onchange="this.form.submit()"><option value="">All</option>{% for st in job_statuses %}<option value="{{ st }}" {% if st == status %}selected{% endif %}>{{ st }}</option>{% endfor %}</select></form></div>
  {% if recent_runs|length > 1 %}<div class="sm mut" style="margin-bottom:10px">Recent: {% for r in recent_runs %}<a href="/jobs/?run={{ r.id }}">{{ r.keywords|truncatechars:26 }}</a>{% if not forloop.last %} · {% endif %}{% endfor %}</div>{% endif %}{% endif %}
 <div class="card">
-{% for j in jobs %}<div class="item"><span class="avatar">{{ j.company|slice:":1"|upper }}</span><div style="flex:1;min-width:0">
+{% for j in jobs %}<div class="item"><span class="avatar">{{ j.company|default:j.title|slice:":1"|upper }}</span><div style="flex:1;min-width:0">
  <a class="t" href="{{ j.url }}" target="_blank" rel="noopener">{{ j.title }} ↗</a>
- <div class="m">{{ j.company }} · {{ j.location }} · {{ j.posted_at|date:"d M"|default:"" }} <span class="pill pill-{{ j.my_status }}">{{ j.my_status }}</span></div>
+ <div class="m">{{ j.company }} · {{ j.location }} · {% if j.posted_at %}{{ j.posted_at|date:"d M" }}{% else %}<span title="This site does not show the posting date">date unknown</span>{% endif %} <span class="pill pill-{{ j.my_status }}">{{ j.my_status }}</span> <span class="pill">{{ labels|get:j.source|default:j.source }}</span></div>
  <form class="row" method="post" action="/job/{{ j.job_id }}/update/">{% csrf_token %}
   <select name="status">{% for st in job_statuses %}<option value="{{ st }}" {% if st == j.my_status %}selected{% endif %}>{{ st }}</option>{% endfor %}</select>
   <input name="notes" value="{{ j.app.notes|default:'' }}" placeholder="Notes" style="flex:1;min-width:160px"><button class="btn s">Save</button></form></div></div>

@@ -1,4 +1,5 @@
 """LinkedIn *public guest* job search (no login, no AI). Fetches only jobs from the last N hours."""
+import json
 import re
 import time
 from datetime import datetime, timezone
@@ -84,7 +85,57 @@ def search(keywords, location="India", hours=24, remote_only=False, experience=N
     return results[:max_results]
 
 
+def html_to_text(node):
+    """Keep paragraph / bullet structure instead of one long blob."""
+    for br in node.find_all("br"):
+        br.replace_with("\n")
+    for li in node.find_all("li"):
+        li.insert_before("\n- ")
+    for t in node.find_all(["p", "ul", "ol", "div", "h1", "h2", "h3", "h4", "strong"]):
+        t.insert_before("\n")
+        t.insert_after("\n")
+    text = node.get_text("")
+    text = re.sub(r"[ \t]+\n", "\n", text)
+    text = re.sub(r"\n{3,}", "\n\n", text)
+    text = re.sub(r"\s*(Show more|Show less)\s*$", "", text.strip(), flags=re.I)
+    return text.strip()
+
+
+def fetch_job_details(job_id):
+    """'About this job' + criteria (seniority, type, function, industries) for a LinkedIn job.
+    Tries the guest API first, then the public job page (HTML or JSON-LD)."""
+    last = None
+    for url in (DETAIL_URL.format(id=job_id), f"https://www.linkedin.com/jobs/view/{job_id}"):
+        try:
+            html = _get(url)
+        except Exception as e:      # 429 / network
+            last = e
+            continue
+        soup = BeautifulSoup(html, "html.parser")
+        box = (soup.select_one("div.show-more-less-html__markup") or soup.select_one("div.description__text")
+               or soup.select_one("section.description") or soup.select_one("div.decorated-job-posting__details"))
+        desc = html_to_text(box) if box else ""
+        if not desc:
+            for tag in soup.find_all("script", type="application/ld+json"):
+                try:
+                    d = json.loads(tag.string or "")
+                except Exception:
+                    continue
+                for x in (d if isinstance(d, list) else [d]):
+                    if isinstance(x, dict) and x.get("@type") == "JobPosting" and x.get("description"):
+                        desc = html_to_text(BeautifulSoup(x["description"], "html.parser"))
+        criteria = {}
+        for li in soup.select("li.description__job-criteria-item"):
+            h, v = li.find("h3"), li.find("span")
+            if h and v:
+                criteria[h.get_text(strip=True)] = v.get_text(strip=True)
+        app = soup.select_one(".num-applicants__caption, .num-applicants__figure")
+        if app:
+            criteria["Applicants"] = app.get_text(" ", strip=True)
+        if desc:
+            return {"description": desc, "criteria": criteria}
+    raise RuntimeError(f"LinkedIn did not return the job description ({last or 'empty page'})")
+
+
 def fetch_description(job_id):
-    soup = BeautifulSoup(_get(DETAIL_URL.format(id=job_id)), "html.parser")
-    box = soup.find("div", class_="show-more-less-html__markup") or soup.find("section", class_="description")
-    return box.get_text("\n", strip=True) if box else ""
+    return fetch_job_details(job_id)["description"]

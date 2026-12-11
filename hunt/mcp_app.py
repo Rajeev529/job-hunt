@@ -13,14 +13,18 @@ INSTRUCTIONS = """JobHunt tracks one person's job search. Everything is per user
 Typical flow:
 1. get_profile (also returns today's date). If target_keywords is empty, call get_resume, choose 2-4
    target roles and call update_profile so future searches work without typing keywords.
-2. fetch_new_jobs (empty keywords = use profile). Only jobs from the last 24h by default. Skip jobs whose
+2. ALWAYS use fetch_new_jobs for Internshala/Naukri/Unstop/LinkedIn jobs: never answer 'I have no access' and
+   do not substitute your own web search (it returns old pages). If a source has ok=false, say which one and why.
+   fetch_new_jobs (empty keywords = use profile) searches LinkedIn, Internshala, Unstop and Naukri together
+   (sources='all' for more). Only jobs from the last 24h by default. Report any source with ok=false. Skip jobs whose
    my_status is not 'new'.
-3. Hiring POSTS from recruiters/founders: call find_hiring_posts (last 24h, least reactions first = least
-   competition). Always show each post's url as a link, reactions, and any email/apply link. list_posts shows saved
-   ones. update_post(status='applied') also logs the application. If find_hiring_posts finds nothing or is
-   rate limited, search the web yourself for: site:linkedin.com/posts hiring <roles> (past day), then call
-   save_post_links with the post URLs; the server reads reactions and ranks them. Also share
-   linkedin_post_search_link.
+3. Hiring POSTS from recruiters/founders: call find_hiring_posts first (last 24h, fewest reactions first). It
+   only returns posts it can date; the web index of LinkedIn posts is usually months old, so it often finds nothing.
+   When that happens do NOT just give the user a link and ask them to check manually. Automate: use Claude in
+   Chrome / a browser tool to open linkedin_post_search_link, scroll, read posts (author, headline, text, reactions,
+   comments, age like '4h', url) and call add_posts; or, if an Apify connector exists, run a LinkedIn post-search
+   actor and pass the output to add_posts. Then answer with list_posts (fewest reactions first, with links).
+   update_post(status='applied') also logs the application. Say plainly if you could not automate it.
 4. PROMPTS: the user keeps numbered playbooks. If they say "follow prompt 1", "run prompts 1 and 3" or name one,
    call get_prompt (e.g. '1,3') and carry them out in order with the tools below. save_prompt / list_prompts manage them.
 5. SPAM LIST: companies the user does not want. fetch_new_jobs/list_jobs/posts already skip them. If the user (or you,
@@ -102,19 +106,25 @@ async def add_resume(name: str, text: str, make_primary: bool = True) -> dict:
 # ---- LinkedIn jobs ----
 @mcp.tool()
 async def fetch_new_jobs(keywords: str = "", location: str = "", hours: int = 24,
-                         remote_only: bool = None, experience: str = "", max_results: int = 30) -> dict:
-    """Fetch fresh LinkedIn jobs (default: posted in the last 24h), newest first, and save them as the
-    user's latest search. Leave keywords empty to use the profile's target_keywords.
-    experience: ''|internship|entry|associate|mid-senior|director. Takes 10-40 seconds."""
-    return await _run(s.run_search, keywords, location, hours, remote_only, experience, max_results)
+                         remote_only: bool = None, experience: str = "", max_results: int = 30,
+                         sources: str = "", confirmed_only: bool = True) -> dict:
+    """Fetch fresh jobs from several platforms at once (LinkedIn, Internshala, Unstop, Naukri by default;
+    sources='all' adds Foundit, Indeed, Hirist, Cutshort, Wellfound, Shine; or a comma list like
+    'naukri,internshala'). Newest first, saved as the user's latest search; spam companies are skipped.
+    Leave keywords empty to use the profile. experience: ''|internship|entry|associate|mid-senior|director.
+    confirmed_only (default true) keeps only jobs whose posting date is known and inside the window; the result's
+    filtered_out shows how many were dropped as too old or undated. Set false to also see undated jobs.
+    The result has a per-source status: tell the user which platforms were blocked. Takes 15-60 seconds."""
+    return await _run(s.run_search, keywords, location, hours, remote_only, experience, max_results, sources,
+                      confirmed_only)
 
 
 @mcp.tool()
-async def list_jobs(status: str = "", query: str = "", limit: int = 20) -> dict:
+async def list_jobs(status: str = "", query: str = "", limit: int = 20, source: str = "") -> dict:
     """List jobs from the user's latest search with their own status (new/saved/applied/interview/
     offer/rejected/ignored)."""
     def f(user):
-        run, jobs = s.jobs_for_user(user, status, query, limit)
+        run, jobs = s.jobs_for_user(user, status, query, limit, None, source)
         return {"search": run.label() if run else None,
                 "jobs": [s.compact_job(j, j.app) for j in jobs]}
     return await _run(f)
@@ -122,7 +132,9 @@ async def list_jobs(status: str = "", query: str = "", limit: int = 20) -> dict:
 
 @mcp.tool()
 async def get_job(job_id: str) -> dict:
-    """Full description of one LinkedIn job (for tailoring a resume / cover note)."""
+    """Full 'About this job' text plus criteria (seniority, employment type, function, industries, applicants) for
+    any job from any source. Use it before judging fit or writing a cover note. If description_error is set,
+    tell the user and open the url or ask them to paste the text."""
     return await _run(s.job_detail, job_id)
 
 
@@ -131,6 +143,14 @@ async def update_job(job_id: str, status: str = None, notes: str = None) -> dict
     """Set the user's status (saved/applied/interview/offer/rejected/ignored/new) and/or notes on a
     LinkedIn job. Setting 'applied' records today's date."""
     return await _run(s.set_job_status, job_id, status, notes)
+
+
+@mcp.tool()
+async def add_job(title: str, company: str = "", url: str = "", location: str = "", source: str = "manual",
+                  status: str = "saved", notes: str = "") -> dict:
+    """Add one job found anywhere (a Naukri/Indeed page the user pasted, an email alert, a screenshot) so it is
+    tracked like any other. source: naukri|internshala|unstop|foundit|indeed|hirist|cutshort|wellfound|shine|manual."""
+    return await _run(s.add_job, title, company, url, location, source, status, notes)
 
 
 # ---- application tracker (LinkedIn + career sites + referrals) ----
@@ -169,8 +189,9 @@ async def update_application(application_id: int, status: str = None, notes: str
 # ---- LinkedIn hiring posts ----
 @mcp.tool()
 async def linkedin_post_search_link(keywords: str = "") -> dict:
-    """A LinkedIn link that opens Posts -> Latest -> Past 24 hours for the keywords (default: from profile).
-    The user opens it, then captures posts with the JobHunt bookmarklet (dashboard > Posts) or shares a screenshot."""
+    """LinkedIn search URL already on Posts -> Latest -> Past 24 hours for the keywords (default: from profile).
+    Open it yourself with a browser tool (Claude in Chrome) and read the posts, then call add_posts. Only hand it
+    to the user as a last resort."""
     return await _run(lambda user: {"url": s.post_search_url(user, keywords)})
 
 
@@ -193,7 +214,7 @@ async def save_post_links(urls: list[str], hours: int = 24, max_reactions: int =
 
 @mcp.tool()
 async def add_posts(posts: list[dict], keywords: str = "") -> dict:
-    """Fallback: save hiring posts the user pasted as text or screenshot (normally use find_hiring_posts). Each post: author, headline, text (full post
+    """Save hiring posts you read from the LinkedIn page (browser tool), an Apify result, a screenshot or pasted text. Each post: author, headline, text (full post
     text incl. emails/links), reactions (int), comments (int), age ('4h','1d'), url (optional)."""
     return await _run(s.ingest_posts, posts, keywords)
 

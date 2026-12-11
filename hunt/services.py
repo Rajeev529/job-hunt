@@ -1,5 +1,6 @@
 """All business logic. Used by BOTH the web dashboard and the MCP tools (no AI here)."""
 import datetime as dt
+import hashlib
 import io
 
 from django.conf import settings
@@ -8,7 +9,7 @@ from django.db import transaction
 from django.db.models import F, Q
 from django.utils import timezone
 
-from . import scraper
+from . import scraper, sources as srcmod
 from .models import Application, Job, Profile, Prompt, Resume, SearchRun, SpamCompany
 
 APP_STATUSES = [s for s, _ in Application.STATUS]
@@ -73,6 +74,7 @@ def _statuses(user, job_ids):
 
 def compact_job(j, app=None):
     return {"job_id": j.job_id, "title": j.title, "company": j.company, "location": j.location,
+            "source": j.source, "about": (j.description or "")[:320], "criteria": j.criteria or {},
             "posted": j.posted_at.date().isoformat() if j.posted_at else None, "url": j.url,
             "my_status": app.status if app else "new"}
 
@@ -142,7 +144,7 @@ def drop_spam_posts(user, posts):
 
 
 def run_search(user, keywords="", location="", hours=24, remote_only=None, experience="",
-               max_results=30):
+               max_results=30, sources="", confirmed_only=False):
     p = profile_of(user)
     kw = (keywords or "").strip() or p.target_keywords.strip()
     if not kw:
@@ -153,29 +155,51 @@ def run_search(user, keywords="", location="", hours=24, remote_only=None, exper
     loc = (location or "").strip() or p.location or "India"
     exp = (experience or "").strip() or p.experience
     remote = p.remote_only if remote_only is None else bool(remote_only)
-    try:
-        found = scraper.search(kw, loc, int(hours), remote, exp or None, None, int(max_results))
-    except Exception as e:  # network / 429
-        raise UserError(f"LinkedIn fetch failed: {e}")
+    srcs = srcmod.resolve(sources)
+    found, status = srcmod.fetch_all(srcs, kw, loc, int(hours), remote, exp or None, int(max_results),
+                                     bool(confirmed_only))
+    filtered = status.pop("_filtered_out", {})
+    if not found and not any(v.get("ok") for v in status.values()):
+        why = "; ".join(f"{k}: {v.get('error') or 'no results'}" for k, v in status.items())
+        raise UserError(f"No source returned jobs ({why}). Try again later or add jobs with add_job.")
     rules = spam_rules(user)
-    skipped = sorted({j["company"] for j in found if spam_match(rules, j["company"])})
-    found = [j for j in found if not spam_match(rules, j["company"])]
+    skipped = sorted({j["company"] or j["title"] for j in found if spam_match(rules, j["company"] or j["title"])})
+    found = [j for j in found if not spam_match(rules, j["company"] or j["title"])]
     objs = []
     for j in found:
         obj, _ = Job.objects.get_or_create(job_id=j["job_id"], defaults=j)
         objs.append(obj)
     run = SearchRun.objects.create(user=user, keywords=kw, location=loc, hours=int(hours),
-                                   experience=exp or "", remote_only=remote)
+                                   experience=exp or "", remote_only=remote, sources=",".join(srcs))
     run.jobs.add(*objs)
+    prefetch_details(objs)
     apps = _statuses(user, [o.job_id for o in objs])
     jobs = [compact_job(o, apps.get(o.job_id)) for o in objs]
     return {"run_id": run.id, "search": run.label(), "found": len(jobs),
             "already_tracked": sum(1 for j in jobs if j["my_status"] != "new"),
-            "skipped_spam_companies": skipped, "jobs": jobs,
-            "tip": "Jobs with my_status other than 'new' were already saved/applied by this user."}
+            "only_confirmed_recent": bool(confirmed_only), "filtered_out": filtered,
+            "sources": status, "skipped_spam_companies": skipped, "jobs": jobs,
+            "tip": "my_status other than 'new' = already saved/applied. A source with ok=false was blocked or empty; "
+                   "mention it and, if the user wants that site, use add_job with a link they give you."}
 
 
-def jobs_for_user(user, status="", query="", limit=30, run_id=None):
+def add_job(user, title, company="", url="", location="", source="manual", status="saved", notes=""):
+    """Add a job found anywhere (Naukri page, email alert, screenshot) so it is tracked like any other."""
+    title = (title or "").strip()
+    if not title:
+        raise UserError("title is required")
+    key = hashlib.sha1(f"{url or ''}|{title}|{company}".lower().encode()).hexdigest()[:16]
+    src = source if source in srcmod.LABELS else "manual"
+    job, _ = Job.objects.get_or_create(job_id=f"mn-{key}", defaults={
+        "title": title[:300], "company": company[:200], "location": location[:200],
+        "url": url or "https://example.com", "source": src, "posted_at": timezone.now()})
+    run = SearchRun.objects.filter(user=user).order_by("-id").first() or SearchRun.objects.create(
+        user=user, keywords="Added manually", hours=24, sources="manual")
+    run.jobs.add(job)
+    return set_job_status(user, job.job_id, status if status in APP_STATUSES else "saved", notes or None)
+
+
+def jobs_for_user(user, status="", query="", limit=30, run_id=None, source=""):
     run = (SearchRun.objects.filter(user=user, id=run_id).first() if run_id
            else SearchRun.objects.filter(user=user).order_by("-id").first())
     if not run:
@@ -183,6 +207,8 @@ def jobs_for_user(user, status="", query="", limit=30, run_id=None):
     qs = run.jobs.all().order_by("-posted_at", "-id")
     if query:
         qs = qs.filter(Q(title__icontains=query) | Q(company__icontains=query) | Q(location__icontains=query))
+    if source:
+        qs = qs.filter(source=source)
     rules = spam_rules(user)
     jobs = [j for j in qs[:300] if not spam_match(rules, j.company)]
     apps = _statuses(user, [j.job_id for j in jobs])
@@ -194,21 +220,51 @@ def jobs_for_user(user, status="", query="", limit=30, run_id=None):
     return run, jobs[: int(limit)]
 
 
+def _download_details(job):
+    """Network only (safe in threads). Returns (details|None, error|None)."""
+    try:
+        if job.source == "linkedin" and job.job_id.isdigit():
+            return scraper.fetch_job_details(job.job_id), None
+        if job.url and "example.com" not in job.url:
+            return srcmod.fetch_page_details(job.url), None
+        return None, "no job page to read"
+    except Exception as e:
+        return None, str(e)[:200]
+
+
+def prefetch_details(jobs, limit=12):
+    """Fill 'About this job' for the first jobs of a search so Claude can judge fit without extra calls."""
+    from concurrent.futures import ThreadPoolExecutor
+    todo = [j for j in jobs if not j.description][:limit]
+    if not todo:
+        return
+    with ThreadPoolExecutor(max_workers=3) as ex:
+        results = list(ex.map(_download_details, todo))
+    for j, (d, _err) in zip(todo, results):
+        if d:
+            j.description, j.criteria = d["description"], d.get("criteria") or {}
+            j.save(update_fields=["description", "criteria"])
+
+
 def job_detail(user, job_id):
     try:
         j = Job.objects.get(job_id=job_id)
     except Job.DoesNotExist:
         raise UserError("Unknown job_id. Use a job_id returned by fetch_new_jobs/list_jobs.")
+    err = None
     if not j.description:
-        try:
-            j.description = scraper.fetch_description(j.job_id)
-            j.save()
-        except Exception:
-            pass
+        d, err = _download_details(j)
+        if d:
+            j.description, j.criteria = d["description"], d.get("criteria") or {}
+            j.save(update_fields=["description", "criteria"])
     app = _statuses(user, [job_id]).get(job_id)
-    d = compact_job(j, app)
-    d.update(description=j.description, notes=app.notes if app else "")
-    return d
+    out = compact_job(j, app)
+    out.update(description=j.description, about_this_job=j.description, criteria=j.criteria,
+               notes=app.notes if app else "")
+    if not j.description:
+        out["description_error"] = (f"Could not read the job description: {err}. Open the url, or ask the user to "
+                                    f"paste the text.")
+    return out
 
 
 def set_job_status(user, job_id, status=None, notes=None):
@@ -571,9 +627,12 @@ def find_hiring_posts(user, keywords="", hours=24, max_reactions=None, limit=15)
     link = post_search_url(user, kw)
     if not hits:
         return {"search": query, "count": 0, "posts": [], "linkedin_search_link": link,
-                "note": "The search found no public LinkedIn posts. Search the web yourself for "
-                        "site:linkedin.com/posts hiring <keywords> (past 24 hours), then call save_post_links "
-                        "with the post URLs. Also give the user linkedin_search_link."}
+                "note": "No FRESH LinkedIn posts found: search engines index LinkedIn posts months late and LinkedIn "
+                        "hides post search behind login. Do NOT just hand the user a link. Automate it: (1) if "
+                        "you have Claude in Chrome / a browser tool, open linkedin_search_link, scroll, read the "
+                        "posts and call add_posts; (2) else if an Apify connector exists, run a LinkedIn "
+                        "post-search actor (last 24h) and pass the results to add_posts; (3) only if neither "
+                        "exists, tell the user plainly and give the link."}
     posts, read = _enrich_and_rank(user, hits, kw, hours, max_reactions, limit)
     return {"search": query, "search_hits": len(hits), "read_pages": read, "count": len(posts),
             "posts": posts, "linkedin_search_link": link,

@@ -5,7 +5,7 @@
  <input name="keywords" placeholder='Tags e.g. "sde" OR "intern" (empty = my profile)' style="flex:2;min-width:240px">
  <select name="hours"><option value="24">Last 24h</option><option value="12">Last 12h</option><option value="72">Last 3 days</option></select>
  <input name="max_reactions" placeholder="Max reactions" size="12"><button class="btn p">Find hiring posts</button></form>
- <div class="sm mut" style="margin-top:8px">Takes about 20 to 40 seconds. For the best results just ask Claude: “find hiring posts from the last 24 hours”. Claude can also search the web itself and send the links here.</div>
+ <div class="sm mut" style="margin-top:8px">Takes about 20 to 40 seconds. Search engines are often months behind on LinkedIn posts, so this can come back empty. For a fully automatic run ask Claude: “find hiring posts from the last 24 hours”. With Claude in Chrome (or Apify) connected it opens LinkedIn itself, reads the posts and saves them here.</div>
  <div style="margin-top:10px"><a class="btn" href="{{ search_url }}" target="_blank" rel="noopener">Open the same search on LinkedIn ↗</a></div></div>
 <form class="row" method="get" style="margin-bottom:12px"><input name="q" value="{{ f.q }}" placeholder="Search text or author">
  <input name="max" value="{{ f.max }}" placeholder="Max reactions" size="12"><input type="hidden" name="hours" value="{{ f.hours }}">
